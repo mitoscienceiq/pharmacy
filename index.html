@@ -870,6 +870,9 @@ $('iCsv').onclick = () => {
 /* ---------- مطابقة كشف المذخر ---------- */
 /* المطابقة محصورة بفترة الكشف (تنقرا من الكشف، وتكدر تتعدّل) */
 const ymdLocal = ms => { if(!ms) return ''; const d=new Date(ms); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+/* المذخر ينزّل المردود من الحساب بعد التسليم بعدة أيام، لحد أسبوع */
+const RET_GRACE_DAYS = 7;
+const shiftDay = (ymd, n) => { if(!ymd) return ''; const d=new Date(ymd+'T12:00:00'); d.setDate(d.getDate()+n); return ymdLocal(d.getTime()); };
 const inPeriod = (d, from, to) => !d || ((!from||d>=from) && (!to||d<=to));
 const periodNote = (from, to) => (from||to)
   ? `<br>المطابقة ضمن فترة الكشف: <b>${from?'من '+from.split('-').reverse().join('/'):''}${to?' إلى '+to.split('-').reverse().join('/'):''}</b> (تكدر تعدّلها من الخانات).`
@@ -1052,7 +1055,7 @@ $('rsRead').onclick = async () => {
     const ds=r.lines.map(x=>x.date).filter(Boolean).sort();
     S.rs={ supplier:sup, lines:r.lines };
     $('rsFrom').value=r.from||ds[0]||''; $('rsTo').value=r.to||ds[ds.length-1]||'';
-    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('rsFrom').value,$('rsTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('rsFrom').value,$('rsTo').value)}<br>المردود ينطابق إذا انسلّم لحد أسبوع قبل بداية الكشف، لأن المذخر ينزّله متأخر.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
     $('rsOut').hidden=false; rsRender();
   }catch(err){ rsHint('err', esc(err.message||'صار خطأ')); }
   finally{ btn.textContent='قراءة الكشف والمطابقة'; btn.disabled=!S.rsPages.length; }
@@ -1072,12 +1075,15 @@ function rsCompare(){
     if(x.qty==null) why.push('العدد ما انقرا من الكشف');
     else if(x.qty!==(+m.qty||1)) why.push(`العدد: بالكشف ${x.qty}، عدنا ${m.qty}`);
     if(m.status!=='delivered') why.push('عدنا ما مؤشر تسليمه');
-    else if(!inPeriod(ymdLocal(m.deliveredAt), from, to)) why.push(`انسلّم عدنا ${fD(m.deliveredAt)} خارج فترة الكشف`);
+    else if(!inPeriod(ymdLocal(m.deliveredAt), shiftDay(from,-RET_GRACE_DAYS), to)) why.push(`انسلّم عدنا ${fD(m.deliveredAt)} بعيد عن فترة الكشف`);
     (why.length?check:ok).push({s:x,r:m,why:why.join('، ')});
   });
-  const notIn=S.items.filter(i=>i.supplier===st.supplier && i.status==='delivered' && !i.credited && !used.has(i.id)
-    && inPeriod(ymdLocal(i.deliveredAt), from, to));
-  return { ok, check, missing, notIn };
+  /* المسلّمة قبل نهاية الكشف بأكثر من أسبوع لازم تكون نزلت؛ اللي انسلّمت آخر أسبوع ممكن تنزل بالكشف الجاي */
+  const open=S.items.filter(i=>i.supplier===st.supplier && i.status==='delivered' && !i.credited && !used.has(i.id));
+  const lastOk = to ? shiftDay(to,-RET_GRACE_DAYS) : '';
+  const notIn=open.filter(i=>inPeriod(ymdLocal(i.deliveredAt), shiftDay(from,-RET_GRACE_DAYS), lastOk));
+  const recent=to ? open.filter(i=>{ const d=ymdLocal(i.deliveredAt); return d>lastOk && d<=to; }) : [];
+  return { ok, check, missing, notIn, recent };
 }
 function rsRender(){
   if(!S.rs || $('rsOut').hidden || S.view!=='report') return;
@@ -1092,7 +1098,8 @@ function rsRender(){
     grp('bad','مسلّمة للمذخر وما منزّلة بالكشف', c.notIn.length, tbl(['المادة','العدد','تاريخ التسليم'], c.notIn.map(i=>`<tr><td>${esc(i.item)}</td><td>${i.qty}</td><td>${fD(i.deliveredAt)}</td></tr>`)))+
     grp('bad','بالكشف وما مسجلة عدنا', c.missing.length, tbl(['المادة بالكشف','العدد','التاريخ'], c.missing.map(x=>`<tr><td dir="auto">${esc(x.item)}</td><td>${x.qty??'—'}</td><td>${dmy(x.date)}</td></tr>`)))+
     grp('warn','تحتاج تأكد', c.check.length, tbl(['بالكشف','عدنا','الملاحظة'], c.check.map(d=>`<tr><td dir="auto">${esc(d.s.item)} × ${d.s.qty??'—'}</td><td>${esc(d.r.item)} × ${d.r.qty}</td><td>${esc(d.why)}</td></tr>`)))+
-    grp('ok','متطابقة', c.ok.length, tbl(['بالكشف','عدنا',''], c.ok.map(d=>`<tr><td dir="auto">${esc(d.s.item)} × ${d.s.qty}</td><td>${esc(d.r.item)} × ${d.r.qty}</td><td>${d.r.credited?'✓ منزّل':''}</td></tr>`)));
+    grp('ok','متطابقة', c.ok.length, tbl(['بالكشف','عدنا',''], c.ok.map(d=>`<tr><td dir="auto">${esc(d.s.item)} × ${d.s.qty}</td><td>${esc(d.r.item)} × ${d.r.qty}</td><td>${d.r.credited?'✓ منزّل':''}</td></tr>`)))+
+    (c.recent.length?grp('','انسلّمت آخر أسبوع من الكشف (ممكن تنزل بالكشف الجاي)', c.recent.length, tbl(['المادة','العدد','تاريخ التسليم'], c.recent.map(i=>`<tr><td>${esc(i.item)}</td><td>${i.qty}</td><td>${fD(i.deliveredAt)}</td></tr>`))):'');
 }
 $('rsMark').onclick = async () => {
   const ids=rsCompare().ok.filter(x=>!x.r.credited).map(x=>x.r.id); if(!ids.length) return;
@@ -1108,7 +1115,8 @@ function rsNotes(){
     sections:[
       {title:'مسلّمة للمذخر وما منزّلة بالكشف', head:['المادة','العدد','تاريخ التسليم','سلّمه'], rows:c.notIn.map(i=>[i.item,i.qty,fD(i.deliveredAt),i.deliveredBy||''])},
       {title:'بالكشف وما مسجلة عدنا', head:['المادة بالكشف','العدد','التاريخ','رقم المستند'], rows:c.missing.map(x=>[x.item,x.qty??'—',dmy(x.date),x.ref||''])},
-      {title:'تحتاج تأكد', head:['بالكشف','عدنا','الملاحظة'], rows:c.check.map(d=>[`${d.s.item} × ${d.s.qty??'—'}`,`${d.r.item} × ${d.r.qty}`,d.why])}
+      {title:'تحتاج تأكد', head:['بالكشف','عدنا','الملاحظة'], rows:c.check.map(d=>[`${d.s.item} × ${d.s.qty??'—'}`,`${d.r.item} × ${d.r.qty}`,d.why])},
+      {title:'للعلم: انسلّمت آخر أسبوع من الكشف (ممكن تنزل بالكشف الجاي)', head:['المادة','العدد','تاريخ التسليم','سلّمه'], rows:c.recent.map(i=>[i.item,i.qty,fD(i.deliveredAt),i.deliveredBy||''])}
     ]};
 }
 $('rsPdf').onclick = () => { const n=rsNotes(); if(n) openNotes(n.base, notesDoc(n.title,n.sub,n.summary,n.sections)); };
