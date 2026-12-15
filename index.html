@@ -114,6 +114,16 @@ nav.tabs button.gear{flex:0 0 42px;padding:8px 0}
 .rx-item.posted{border-color:var(--accent);background:var(--accent-soft)}
 .rx-tick{display:grid;place-items:center;gap:2px;font-size:.7rem;color:var(--muted);cursor:pointer}
 .rx-tick input{width:26px;height:26px;accent-color:var(--accent);cursor:pointer}
+.inv-pages{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.inv-pages:empty{display:none}
+.inv-pg{position:relative;width:74px;height:98px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--sunk)}
+.inv-pg img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.inv-pg b{position:absolute;bottom:3px;right:3px;background:rgb(0 0 0 / .65);color:#fff;font-size:.7rem;border-radius:999px;padding:0 6px}
+.inv-pg .photo-x{width:26px;height:26px;font-size:14px;top:3px;left:3px}
+input.ai,select.ai{border-color:var(--pending);background:var(--pending-soft)}
+.inv-item{grid-template-columns:auto 1fr}
+.inv-item.matched{border-color:var(--accent);background:var(--accent-soft)}
+.inv-amt{font-weight:700;white-space:nowrap}
 nav.tabs button.gear svg{width:18px;height:18px}
 .search-row{display:flex;gap:8px;align-items:stretch;min-width:0}
 .search-row input{flex:1;min-width:0}
@@ -175,7 +185,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 <!-- APP -->
 <section id="appView" hidden>
   <header class="top">
-    <div><h1>نظام إدارة الصيدلية</h1><p class="sub">المردودات والوصفات</p></div>
+    <div><h1>نظام إدارة الصيدلية</h1><p class="sub">المردودات والوصفات والقوائم</p></div>
     <div class="who" id="who"></div>
   </header>
   <nav class="tabs">
@@ -183,6 +193,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <button data-view="pending">التسليم <span class="count" id="pendingCount">0</span></button>
     <button data-view="report">الكشوفات</button>
     <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
+    <button data-view="inv">القوائم</button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </nav>
   <div id="banner"></div>
@@ -283,6 +294,51 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div id="rxList"></div>
   </section>
 
+  <section id="view-inv" hidden>
+    <form class="panel" id="invForm">
+      <div class="hint">صوّر القائمة الواصلة من المذخر. إذا أكثر من صفحة، صوّر كل الصفحات بالترتيب. <b>الصور ما تنحفظ</b>، بس المعلومات بعد ما تتأكد منها.</div>
+      <div class="photo-drop" id="invDrop" style="cursor:default">
+        <div class="ph"><b>📄 صفحات القائمة <span id="invPgCount"></span></b><div class="src-btns"><button type="button" id="invCam">📷 تصوير صفحة</button><button type="button" id="invGalBtn">🖼️ من الهاتف</button></div><span class="hint">تكدر تختار أكثر من صورة من الهاتف</span></div>
+        <div class="inv-pages" id="invPages"></div>
+      </div>
+      <input type="file" id="invInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="invGallery" accept="image/*" multiple hidden>
+      <button class="btn ghost" id="invRead" type="button" disabled>استخراج المعلومات من الصور</button>
+      <div id="invHint" hidden></div>
+      <label>المذخر <select id="invSupplier"></select></label>
+      <div class="row">
+        <label>رقم القائمة <input type="text" id="invNo" dir="ltr" autocomplete="off" inputmode="text"></label>
+        <label>تاريخ القائمة <input type="date" id="invDate"></label>
+      </div>
+      <div class="row">
+        <label>المبلغ الكلي <input type="text" id="invAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <label style="flex:0 1 110px">العملة <select id="invCur"><option value="IQD">دينار</option><option value="USD">دولار</option></select></label>
+      </div>
+      <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="invNote" autocomplete="off"></label>
+      <div id="invDup" hidden></div>
+      <button class="btn" id="invSave">تأكيد الإدخال</button>
+    </form>
+
+    <div class="panel" style="margin:18px 0 14px">
+      <div class="row">
+        <label>المذخر <select id="iSupplier"></select></label>
+        <label>المطابقة <select id="iStatus"><option value="open">غير مطابقة</option><option value="matched">مطابقة</option><option value="">الكل</option></select></label>
+      </div>
+      <div class="row">
+        <label>من تاريخ <input type="date" id="iFrom"></label>
+        <label>إلى تاريخ <input type="date" id="iTo"></label>
+      </div>
+      <div class="row">
+        <button class="btn ghost small" id="iCopy" type="button" style="flex:0 0 auto">نسخ الكشف (واتساب)</button>
+        <button class="btn ghost small" id="iCsv" type="button" style="flex:0 0 auto">تنزيل Excel</button>
+        <button class="btn ghost small" id="iAll" type="button" style="flex:0 0 auto">تأشير الظاهرة مطابقة</button>
+      </div>
+      <textarea id="iCopyFallback" hidden readonly style="min-height:150px"></textarea>
+    </div>
+    <div class="stats" id="iStats"></div>
+    <div id="invList"></div>
+  </section>
+
   <section id="view-settings" hidden>
     <div style="display:grid;gap:14px">
       <div class="panel" id="adminItems" hidden>
@@ -378,7 +434,7 @@ $('loginForm').addEventListener('submit', async e => {
   catch(err){ $('lErr').textContent=err.message; $('lErr').hidden=false; }
   finally{ $('lBtn').disabled=false; }
 });
-function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; $('appView').hidden=true; $('loginView').hidden=false; }
+function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); $('appView').hidden=true; $('loginView').hidden=false; }
 $('logoutBtn').addEventListener('click', async ()=>{ try{ await call('logout', S.token) }catch(e){} logoutLocal(); });
 
 async function enter(){
@@ -389,8 +445,8 @@ async function enter(){
   if(!S.me) return;
   catLoad();
   const v = store.get('rt-view');
-  setView(['add','pending','report','rx','settings'].includes(v) ? v : 'add');
-  rxLoad();
+  setView(['add','pending','report','rx','inv','settings'].includes(v) ? v : 'add');
+  rxLoad(); invLoad();
   catSync();
 }
 async function refresh(){
@@ -401,7 +457,7 @@ async function refresh(){
     const isAdmin = S.me.role==='admin';
     $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; $('adminItems').hidden = !isAdmin;
     if(isAdmin) loadUsers();
-    renderSuppliers(); render();
+    renderSuppliers(); render(); invSuppliers();
   }catch(e){ fail(e); }
 }
 
@@ -409,12 +465,13 @@ async function refresh(){
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
 function setView(v){
   S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
-  ['prices','add','pending','report','rx','settings'].forEach(x => $('view-'+x).hidden = x!==v);
+  ['prices','add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
   clearInterval(setView.t);
   if(v==='prices'){ renderPrices(); catSync(); setView.t=setInterval(()=>{ if(!document.hidden) catSync(); }, 90000); if(FINE) $('pq').focus(); }
   else if(v==='add') render();
   else if(v==='rx'){ rxRender(); rxLoad(); }
+  else if(v==='inv'){ invRender(); invLoad(); }
   else { refresh(); if(v==='settings') catInfo(); }
 }
 
@@ -618,6 +675,167 @@ $('rxList').onclick = async e => {
   if(S.confirm!==d){ S.confirm=d; rxRender(); setTimeout(()=>{ if(S.confirm===d){ S.confirm=null; rxRender(); } },4000); return; }
   S.confirm=null;
   try{ await call('deleteRx', S.token, d); toast('تم الحذف'); rxLoad(); }catch(err){ fail(err); }
+};
+
+/* ---------- القوائم الواصلة من المذاخر ---------- */
+S.inv=[]; S.invPages=[];
+const MAXPG=8;
+const fmtAmt = (n,c) => Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}) + (c==='USD'?' $':' د.ع');
+const toEn = v => String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫]/g,'.');
+const amtVal = () => Number(toEn($('invAmount').value).replace(/[,\s٬]/g,''));
+const invKey = s => toEn(s).replace(/[^0-9A-Za-z]/g,'').replace(/^0+(?=.)/,'').toUpperCase();
+function invSuppliers(){
+  const o=S.suppliers.map(s=>`<option>${esc(s)}</option>`).join('');
+  const a=$('invSupplier').value, b=$('iSupplier').value;
+  $('invSupplier').innerHTML=`<option value="">— اختر المذخر —</option>${o}`; $('invSupplier').value=S.suppliers.includes(a)?a:'';
+  $('iSupplier').innerHTML=`<option value="">كل المذاخر</option>${o}`; if(S.suppliers.includes(b)) $('iSupplier').value=b;
+}
+function invPagesRender(){
+  $('invPages').innerHTML=S.invPages.map((p,i)=>`<div class="inv-pg"><img src="${p}" data-pg="${i}" alt=""><b>${i+1}</b><button type="button" class="photo-x" data-pgx="${i}" aria-label="حذف الصفحة">✕</button></div>`).join('');
+  const n=S.invPages.length;
+  $('invPgCount').textContent=n?`(${n})`:'';
+  $('invRead').disabled=!n;
+  $('invRead').textContent=n?`استخراج المعلومات من ${n===1?'الصفحة':n+' صفحات'}`:'استخراج المعلومات من الصور';
+  $('invCam').textContent=n?'📷 تصوير صفحة ثانية':'📷 تصوير صفحة';
+}
+async function invAddFiles(files){
+  for(const f of [...files]){
+    if(S.invPages.length>=MAXPG){ toast(`أقصى عدد ${MAXPG} صفحات`); break; }
+    /* القائمة بيها كتابة صغيرة، فتنضغط بدقة أعلى حتى تنقرا. ما تنحفظ بالخادم */
+    try{ S.invPages.push(await compress(f, 1600, .72, 900000)); }catch(e){ toast('تعذّر قراءة الصورة'); }
+  }
+  invPagesRender();
+}
+$('invCam').onclick = () => $('invInput').click();
+$('invGalBtn').onclick = () => $('invGallery').click();
+$('invInput').onchange = async e => { await invAddFiles(e.target.files); e.target.value=''; };
+$('invGallery').onchange = async e => { await invAddFiles(e.target.files); e.target.value=''; };
+$('invPages').onclick = e => {
+  const x=e.target.dataset.pgx;
+  if(x!=null){ S.invPages.splice(+x,1); invPagesRender(); return; }
+  const i=e.target.dataset.pg;
+  if(i!=null){ $('lightImg').src=S.invPages[+i]; $('lightbox').hidden=false; }
+};
+const invFields=['invSupplier','invNo','invDate','invAmount','invCur'];
+invFields.forEach(id=>$(id).addEventListener('input',()=>$(id).classList.remove('ai')));
+function invHint(cls,html){ const h=$('invHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
+$('invRead').onclick = async () => {
+  if(!S.invPages.length) return;
+  const btn=$('invRead'); btn.disabled=true; const lbl=btn.textContent; btn.textContent='جاري القراءة…';
+  invHint('','جاري استخراج المعلومات من القائمة… (تاخذ ثواني)');
+  try{
+    const r=await call('analyzeInvoice', S.token, S.invPages);
+    if(!r.ok){ invHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة. املي الحقول يدوياً.':'ما كدرت أقرا القائمة. تأكد الصورة واضحة، أو املي الحقول يدوياً.'); return; }
+    const set=(id,v)=>{ if(v==null||v==='') return; $(id).value=v; $(id).classList.add('ai'); };
+    if(r.supplierMatch) set('invSupplier', r.supplierMatch);
+    set('invNo', r.invoiceNo); set('invDate', r.date);
+    if(r.amount) set('invAmount', Number(r.amount).toLocaleString('en-US',{maximumFractionDigits:2}));
+    set('invCur', r.currency);
+    S.invRaw=r.supplier||'';
+    const miss=[!r.supplierMatch&&'المذخر',!r.invoiceNo&&'رقم القائمة',!r.date&&'التاريخ',!r.amount&&'المبلغ'].filter(Boolean);
+    let h='انقرت المعلومات — <b>راجع الحقول المظللة وطابقها ويا القائمة</b> قبل التأكيد.';
+    if(miss.length) h+=`<br>ما انقرا: ${miss.join('، ')} — اكتبه يدوياً.`;
+    if(!r.supplierMatch && r.supplier) h+=`<br>المذخر المكتوب بالقائمة: <b>${esc(r.supplier)}</b> — اختره من القائمة.${S.me.role==='admin'?` <button type="button" class="linkbtn" id="invAddSupp">إضافته كمذخر جديد</button>`:' إذا مو موجود، خلي المدير يضيفه.'}`;
+    if(r.warning) h+=`<br>⚠️ ${esc(r.warning)}`;
+    invHint(miss.length||r.warning?'':'ok', h);
+    invDupCheck();
+  }catch(err){ invHint('err', esc(err.message||'صار خطأ')); }
+  finally{ btn.textContent=lbl; btn.disabled=!S.invPages.length; }
+};
+$('invHint').onclick = async e => {
+  if(e.target.id!=='invAddSupp' || !S.invRaw) return;
+  try{ await call('addSupplier', S.token, S.invRaw); await refresh(); $('invSupplier').value=S.invRaw; toast('تمت إضافة المذخر'); e.target.remove(); }catch(err){ fail(err); }
+};
+function invDupCheck(){
+  const sup=$('invSupplier').value, k=invKey($('invNo').value), d=$('invDup');
+  const dup=sup&&k&&S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k);
+  d.className='note err'; d.hidden=!dup;
+  d.innerHTML=dup?`هذي القائمة مدخلة قبل: ${fD(dup.createdAt)} – ${esc(dup.createdBy||'')} · ${fmtAmt(dup.amount,dup.currency)}`:'';
+}
+['invSupplier','invNo'].forEach(id=>$(id).addEventListener('change',invDupCheck));
+$('invNo').addEventListener('input',invDupCheck);
+$('invAmount').addEventListener('blur',()=>{ const n=amtVal(); if(n>0) $('invAmount').value=n.toLocaleString('en-US',{maximumFractionDigits:2}); });
+function invReset(){
+  S.invPages=[]; S.invRaw=''; invPagesRender(); invHint('','');
+  ['invNo','invDate','invAmount','invNote'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
+  invFields.forEach(id=>$(id).classList.remove('ai')); $('invDup').hidden=true;
+}
+async function invSave(force){
+  const d={ supplier:$('invSupplier').value, invoiceNo:toEn($('invNo').value).trim(), date:$('invDate').value,
+            amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'', force:!!force };
+  if(!d.supplier){ toast('اختر المذخر'); return $('invSupplier').focus(); }
+  if(!invKey(d.invoiceNo)){ toast('اكتب رقم القائمة'); return $('invNo').focus(); }
+  if(!d.date){ toast('اكتب تاريخ القائمة'); return $('invDate').focus(); }
+  if(!(d.amount>0)){ toast('اكتب المبلغ الكلي'); return $('invAmount').focus(); }
+  if(d.date>new Date().toISOString().slice(0,10) && !force && !confirm('تاريخ القائمة بالمستقبل. متأكد؟')) return $('invDate').focus();
+  $('invSave').disabled=true; $('invSave').textContent='جاري الحفظ…';
+  try{
+    const r=await call('addInvoice', S.token, d);
+    if(r && r.dup){
+      if(confirm(`هذي القائمة (${d.invoiceNo}) من ${d.supplier} مدخلة قبل بتاريخ ${fD(r.at)} من ${r.by}، بمبلغ ${fmtAmt(r.amount,d.currency)}.\nتريد تدخلها مرة ثانية؟`)) return invSave(true);
+      return;
+    }
+    invReset(); toast('تم إدخال القائمة ✓'); window.scrollTo({top:0,behavior:'smooth'}); invLoad();
+  }catch(err){ fail(err); }
+  finally{ $('invSave').disabled=false; $('invSave').textContent='تأكيد الإدخال'; }
+}
+$('invForm').addEventListener('submit', e => { e.preventDefault(); invSave(false); });
+async function invLoad(){ if(!S.token) return; try{ S.inv=await call('invList', S.token)||[]; }catch(e){ return; } invRender(); }
+function invFiltered(){
+  const sup=$('iSupplier').value, st=$('iStatus').value, from=$('iFrom').value, to=$('iTo').value;
+  return S.inv.filter(r=>(!sup||r.supplier===sup)&&(!st||(st==='matched'?r.matched:!r.matched))&&(!from||r.date>=from)&&(!to||r.date<=to))
+    .sort((a,b)=>String(a.supplier).localeCompare(b.supplier,'ar')||String(a.date).localeCompare(b.date)||a.createdAt-b.createdAt);
+}
+function invTotals(rows){ const t={}; rows.forEach(r=>t[r.currency]=(t[r.currency]||0)+r.amount); return Object.keys(t).sort().map(c=>fmtAmt(t[c],c)).join(' + ')||fmtAmt(0); }
+function invRender(){
+  if(S.view!=='inv') return;
+  const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length;
+  $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>`;
+  $('iAll').hidden=!open;
+  if(!rows.length){ $('invList').innerHTML=`<div class="empty-state"><b>لا توجد قوائم</b>غيّر المذخر أو الفترة أو المطابقة.</div>`; return; }
+  $('invList').innerHTML=`<div class="items">${rows.map(r=>`<div class="item inv-item ${r.matched?'matched':''}">
+    <label class="rx-tick" title="${r.matched?'مطابقة ويا كشف المذخر':'تأشير المطابقة'}"><input type="checkbox" data-match="${r.id}" ${r.matched?'checked':''} ${r.matched&&!isAdmin?'disabled':''}>${r.matched?'مطابقة':'مطابقة؟'}</label>
+    <div class="meta"><div class="name">رقم <span dir="ltr">${esc(r.invoiceNo)}</span> · <span class="inv-amt">${fmtAmt(r.amount,r.currency)}</span></div>
+      <div class="line2"><span>${esc(r.supplier)}</span><span>${r.date?r.date.split('-').reverse().join('/'):'—'}</span>${r.pages>1?`<span>${r.pages} صفحات</span>`:''}</div>
+      <div class="line2"><span>أدخلها ${esc(r.createdBy||'')} ${fD(r.createdAt)}</span>${r.matched?`<span>✓ طابقها ${esc(r.matchedBy||'')} ${fD(r.matchedAt)}</span>`:''}</div>
+      ${r.note?`<div class="line2"><span>${esc(r.note)}</span></div>`:''}
+      ${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<div class="line2"><button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button></div>`:''}
+    </div></div>`).join('')}</div>`;
+}
+['iSupplier','iStatus','iFrom','iTo'].forEach(id=>$(id).onchange=invRender);
+$('invList').onchange = async e => {
+  const id=e.target.dataset.match; if(!id) return; const on=e.target.checked;
+  try{ await call('setInvMatched', S.token, [id], on); toast(on?'تم تأشير المطابقة ✓':'أُلغيت المطابقة'); invLoad(); }
+  catch(err){ e.target.checked=!on; fail(err); }
+};
+$('invList').onclick = async e => {
+  const d=e.target.dataset.invdel; if(!d) return;
+  if(S.confirm!==d){ S.confirm=d; invRender(); setTimeout(()=>{ if(S.confirm===d){ S.confirm=null; invRender(); } },4000); return; }
+  S.confirm=null;
+  try{ await call('deleteInvoice', S.token, d); toast('تم الحذف'); invLoad(); }catch(err){ fail(err); }
+};
+$('iAll').onclick = async () => {
+  const ids=invFiltered().filter(r=>!r.matched).map(r=>r.id); if(!ids.length) return;
+  if(!confirm(`تأشير ${ids.length} قائمة ظاهرة كمطابقة؟`)) return;
+  try{ const n=await call('setInvMatched', S.token, ids, true); toast(`تم تأشير ${n} قائمة ✓`); invLoad(); }catch(err){ fail(err); }
+};
+function invText(){
+  const rows=invFiltered(), sup=$('iSupplier').value;
+  return `كشف القوائم الواصلة${sup?' – '+sup:''}\n${$('iFrom').value||''}${$('iTo').value?' إلى '+$('iTo').value:''}\n` +
+    rows.map((r,i)=>`${i+1}) قائمة ${r.invoiceNo} | ${r.date.split('-').reverse().join('/')} | ${fmtAmt(r.amount,r.currency)}${sup?'':' | '+r.supplier}${r.matched?' | مطابقة ✓':''}`).join('\n') +
+    `\n\nالعدد: ${rows.length} قائمة\nالمجموع: ${invTotals(rows)}`;
+}
+$('iCopy').onclick = () => { const t=invText();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ — الصقه بالواتساب'))
+  .catch(()=>{ const f=$('iCopyFallback'); f.value=t; f.hidden=false; f.select(); toast('حدّد النص وانسخه'); }); };
+$('iCsv').onclick = () => {
+  const cell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[['المذخر','رقم القائمة','تاريخ القائمة','المبلغ الكلي','العملة','عدد الصفحات','ملاحظة','أدخلها','تاريخ الإدخال','مطابقة','طابقها','تاريخ المطابقة'].map(cell).join(',')]
+    .concat(invFiltered().map(r=>[r.supplier,r.invoiceNo,r.date,r.amount,r.currency==='USD'?'دولار':'دينار',r.pages,r.note,r.createdBy,fDT(r.createdAt),r.matched?'نعم':'لا',r.matchedBy||'',r.matchedAt?fD(r.matchedAt):''].map(cell).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`قوائم-${$('iSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
 };
 
 /* ---------- report ---------- */
