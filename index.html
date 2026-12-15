@@ -868,6 +868,12 @@ $('iCsv').onclick = () => {
 };
 
 /* ---------- مطابقة كشف المذخر ---------- */
+/* المطابقة محصورة بفترة الكشف (تنقرا من الكشف، وتكدر تتعدّل) */
+const ymdLocal = ms => { if(!ms) return ''; const d=new Date(ms); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const inPeriod = (d, from, to) => !d || ((!from||d>=from) && (!to||d<=to));
+const periodNote = (from, to) => (from||to)
+  ? `<br>المطابقة ضمن فترة الكشف: <b>${from?'من '+from.split('-').reverse().join('/'):''}${to?' إلى '+to.split('-').reverse().join('/'):''}</b> (تكدر تعدّلها من الخانات).`
+  : '<br>⚠️ ما انقرت فترة الكشف. حدد "من" و"إلى" حتى تنحصر المطابقة بيها.';
 S.sPages=[]; S.stmt=null;
 /* ملفات الكشف: صور (تنضغط) أو PDF (يرتفع كما هو). ما تنحفظ بالخادم */
 const isPdf = d => String(d).startsWith('data:application/pdf');
@@ -913,7 +919,7 @@ $('sRead').onclick = async () => {
     const ds=r.invoices.map(x=>x.date).filter(Boolean).sort();
     S.stmt={ supplier:sup, rows:r.invoices, returns:r.returns||[], currency:r.currency };
     $('sFrom').value=r.from||ds[0]||''; $('sTo').value=r.to||ds[ds.length-1]||'';
-    sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}. <b>راجع النتيجة</b> قبل التأشير.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('sFrom').value,$('sTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
     await invLoad();
     $('sOut').hidden=false; stmtRender();
   }catch(err){ sHint('err', esc(err.message||'صار خطأ')); }
@@ -930,9 +936,10 @@ function stmtCompare(){
     const k=invKey(x.invoiceNo), m=(byKey[k]||[])[0];
     if(!m){ missing.push(x); return; }
     seen.add(k);
-    if(x.amount==null) diff.push({s:x,r:m,why:'المبلغ ما انقرا من الكشف'});
-    else if(Math.abs(x.amount-m.amount)>=1 || (m.currency!==st.currency)) diff.push({s:x,r:m,why:''});
-    else ok.push({s:x,r:m});
+    const amtBad = x.amount!=null && (Math.abs(x.amount-m.amount)>=1 || m.currency!==st.currency), why=[];
+    if(x.amount==null) why.push('المبلغ ما انقرا من الكشف');
+    if(!inPeriod(m.date, from, to)) why.push(`تاريخ القائمة عدنا ${dmy(m.date)} خارج فترة الكشف`);
+    if(amtBad || why.length) diff.push({s:x,r:m,amtBad,why:why.join('، ')}); else ok.push({s:x,r:m});
   });
   const extra=sys.filter(r=>!seen.has(invKey(r.invoiceNo)) && (!from||r.date>=from) && (!to||r.date<=to));
   const sum=a=>a.reduce((t,v)=>t+(v||0),0);
@@ -940,6 +947,7 @@ function stmtCompare(){
     stTotal:sum(st.rows.map(x=>x.amount)), sysTotal:sum(sys.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to)).map(r=>r.amount)) };
 }
 const dmy = d => d ? d.split('-').reverse().join('/') : '—';
+const diffNote = (d,cur) => [d.amtBad?'الفرق '+fmtAmt(d.s.amount-d.r.amount,cur):'', d.why].filter(Boolean).join('، ');
 function stmtRender(){
   if(!S.stmt || $('sOut').hidden) return;
   const c=stmtCompare(), cur=S.stmt.currency, toMark=c.ok.filter(x=>!x.r.matched);
@@ -952,7 +960,7 @@ function stmtRender(){
   $('sResult').innerHTML=
     grp('bad','بالكشف وما مدخلة عدنا', c.missing.length, tbl(['رقم القائمة','التاريخ','المبلغ'], c.missing.map(x=>`<tr><td dir="ltr">${esc(x.invoiceNo)}</td><td>${dmy(x.date)}</td><td>${x.amount!=null?fmtAmt(x.amount,cur):'—'}</td></tr>`)))+
     grp('bad','مدخلة عدنا وما موجودة بالكشف', c.extra.length, tbl(['رقم القائمة','التاريخ','المبلغ'], c.extra.map(r=>`<tr><td dir="ltr">${esc(r.invoiceNo)}</td><td>${dmy(r.date)}</td><td>${fmtAmt(r.amount,r.currency)}</td></tr>`)))+
-    grp('warn','المبلغ مختلف', c.diff.length, tbl(['رقم القائمة','بالكشف','عدنا','الفرق'], c.diff.map(d=>`<tr><td dir="ltr">${esc(d.r.invoiceNo)}</td><td>${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}</td><td>${fmtAmt(d.r.amount,d.r.currency)}</td><td>${d.why?esc(d.why):fmtAmt(d.s.amount-d.r.amount,cur)}</td></tr>`)))+
+    grp('warn','تحتاج تأكد (المبلغ أو التاريخ)', c.diff.length, tbl(['رقم القائمة','بالكشف','عدنا','الملاحظة'], c.diff.map(d=>`<tr><td dir="ltr">${esc(d.r.invoiceNo)}</td><td>${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}</td><td>${fmtAmt(d.r.amount,d.r.currency)}</td><td>${esc(diffNote(d,cur))}</td></tr>`)))+
     grp('ok','متطابقة', c.ok.length, tbl(['رقم القائمة','التاريخ','المبلغ',''], c.ok.map(x=>`<tr><td dir="ltr">${esc(x.r.invoiceNo)}</td><td>${dmy(x.r.date)}</td><td>${fmtAmt(x.r.amount,x.r.currency)}</td><td>${x.r.matched?'✓ مؤشرة':''}</td></tr>`)))+
     (S.stmt.returns.length?grp('','مردودات مذكورة بالكشف', S.stmt.returns.length, tbl(['الرقم','التاريخ','المبلغ'], S.stmt.returns.map(x=>`<tr><td dir="ltr">${esc(x.invoiceNo)}</td><td>${dmy(x.date)}</td><td>${x.amount!=null?fmtAmt(x.amount,cur):'—'}</td></tr>`))):'');
 }
@@ -1000,7 +1008,7 @@ function invNotes(){
     sections:[
       {title:'قوائم بالكشف وما واصلة لنا', head:['رقم القائمة','التاريخ','المبلغ'], rows:c.missing.map(x=>[x.invoiceNo,dmy(x.date),x.amount!=null?fmtAmt(x.amount,cur):'—'])},
       {title:'قوائم واصلة لنا وما موجودة بالكشف', head:['رقم القائمة','التاريخ','المبلغ'], rows:c.extra.map(r=>[r.invoiceNo,dmy(r.date),fmtAmt(r.amount,r.currency)])},
-      {title:'مبالغ مختلفة', head:['رقم القائمة','بالكشف','عدنا','الفرق'], rows:c.diff.map(d=>[d.r.invoiceNo,d.s.amount!=null?fmtAmt(d.s.amount,cur):'—',fmtAmt(d.r.amount,d.r.currency),d.why||fmtAmt(d.s.amount-d.r.amount,cur)])}
+      {title:'تحتاج تأكد (المبلغ أو التاريخ)', head:['رقم القائمة','بالكشف','عدنا','الملاحظة'], rows:c.diff.map(d=>[d.r.invoiceNo,d.s.amount!=null?fmtAmt(d.s.amount,cur):'—',fmtAmt(d.r.amount,d.r.currency),diffNote(d,cur)])}
     ]};
 }
 $('sPdf').onclick = () => { const n=invNotes(); if(n) openNotes(n.base, notesDoc(n.title,n.sub,n.summary,n.sections)); };
@@ -1010,7 +1018,7 @@ $('sCopy').onclick = () => {
   const L=[`مطابقة كشف ${S.stmt.supplier}${$('sFrom').value?` من ${dmy($('sFrom').value)}`:''}${$('sTo').value?` إلى ${dmy($('sTo').value)}`:''}`];
   if(c.missing.length) L.push('','قوائم موجودة بالكشف وما واصلة لنا:',...c.missing.map(x=>`- رقم ${x.invoiceNo} | ${dmy(x.date)} | ${x.amount!=null?fmtAmt(x.amount,cur):'—'}`));
   if(c.extra.length) L.push('','قوائم واصلة لنا وما موجودة بالكشف:',...c.extra.map(r=>`- رقم ${r.invoiceNo} | ${dmy(r.date)} | ${fmtAmt(r.amount,r.currency)}`));
-  if(c.diff.length) L.push('','مبالغ مختلفة:',...c.diff.map(d=>`- رقم ${d.r.invoiceNo}: بالكشف ${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}، بالقائمة ${fmtAmt(d.r.amount,d.r.currency)}`));
+  if(c.diff.length) L.push('','تحتاج تأكد (المبلغ أو التاريخ):',...c.diff.map(d=>`- رقم ${d.r.invoiceNo}: بالكشف ${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}، بالقائمة ${fmtAmt(d.r.amount,d.r.currency)} (${diffNote(d,cur)})`));
   if(L.length===1) L.push('','كل القوائم متطابقة ✓');
   L.push('',`مجموع الكشف: ${fmtAmt(c.stTotal,cur)} | مجموع القوائم الواصلة: ${fmtAmt(c.sysTotal,cur)}`);
   const t=L.join('\n');
@@ -1043,9 +1051,8 @@ $('rsRead').onclick = async () => {
     await refresh();
     const ds=r.lines.map(x=>x.date).filter(Boolean).sort();
     S.rs={ supplier:sup, lines:r.lines };
-    /* بداية الفترة فارغة: كل مردود مسلّم وما منزّل يطلع، حتى لو انسلّم قبل تاريخ الكشف */
-    $('rsFrom').value=r.from||''; $('rsTo').value=r.to||ds[ds.length-1]||'';
-    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    $('rsFrom').value=r.from||ds[0]||''; $('rsTo').value=r.to||ds[ds.length-1]||'';
+    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('rsFrom').value,$('rsTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
     $('rsOut').hidden=false; rsRender();
   }catch(err){ rsHint('err', esc(err.message||'صار خطأ')); }
   finally{ btn.textContent='قراءة الكشف والمطابقة'; btn.disabled=!S.rsPages.length; }
@@ -1065,11 +1072,11 @@ function rsCompare(){
     if(x.qty==null) why.push('العدد ما انقرا من الكشف');
     else if(x.qty!==(+m.qty||1)) why.push(`العدد: بالكشف ${x.qty}، عدنا ${m.qty}`);
     if(m.status!=='delivered') why.push('عدنا ما مؤشر تسليمه');
+    else if(!inPeriod(ymdLocal(m.deliveredAt), from, to)) why.push(`انسلّم عدنا ${fD(m.deliveredAt)} خارج فترة الكشف`);
     (why.length?check:ok).push({s:x,r:m,why:why.join('، ')});
   });
-  const day=ms=>ms?new Date(ms).toISOString().slice(0,10):'';
   const notIn=S.items.filter(i=>i.supplier===st.supplier && i.status==='delivered' && !i.credited && !used.has(i.id)
-    && (!from||day(i.deliveredAt)>=from) && (!to||day(i.deliveredAt)<=to));
+    && inPeriod(ymdLocal(i.deliveredAt), from, to));
   return { ok, check, missing, notIn };
 }
 function rsRender(){
