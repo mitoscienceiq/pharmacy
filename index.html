@@ -124,6 +124,15 @@ input.ai,select.ai{border-color:var(--pending);background:var(--pending-soft)}
 .inv-item{grid-template-columns:auto 1fr}
 .inv-item.matched{border-color:var(--accent);background:var(--accent-soft)}
 .inv-amt{font-weight:700;white-space:nowrap}
+details.stmt{margin:18px 0 0}
+details.stmt>summary{cursor:pointer;font-weight:600;list-style:none;padding:12px 14px;border:1px solid var(--accent);border-radius:var(--r);color:var(--accent);background:var(--accent-soft)}
+details.stmt>summary::-webkit-details-marker{display:none}
+details.stmt[open]>summary{border-radius:var(--r) var(--r) 0 0}
+details.stmt>.panel{border-top:0;border-radius:0 0 var(--r) var(--r)}
+.cmp-g{margin-top:14px}
+.cmp-g h3{font-size:.95rem;margin:0 0 6px;display:flex;gap:6px;align-items:center}
+.cmp-g table{min-width:0}
+.cmp-g.bad h3{color:var(--danger)}.cmp-g.warn h3{color:var(--pending)}.cmp-g.ok h3{color:var(--accent)}
 nav.tabs button.gear svg{width:18px;height:18px}
 .search-row{display:flex;gap:8px;align-items:stretch;min-width:0}
 .search-row input{flex:1;min-width:0}
@@ -319,6 +328,35 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <button class="btn" id="invSave">تأكيد الإدخال</button>
     </form>
 
+    <details class="stmt" id="stmtBox">
+      <summary>📑 مطابقة ويا كشف المذخر</summary>
+      <div class="panel">
+        <div class="hint">صوّر كشف الحساب اللي دزه المذخر (كل الصفحات)، والنظام يقارنه ويا القوائم المدخلة. صور الكشف ما تنحفظ.</div>
+        <label>المذخر <select id="sSupplier"></select></label>
+        <div class="photo-drop" style="cursor:default">
+          <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">🖼️ من الهاتف</button></div></div>
+          <div class="inv-pages" id="sPages"></div>
+        </div>
+        <input type="file" id="sInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="sGallery" accept="image/*" multiple hidden>
+        <button class="btn" id="sRead" type="button" disabled>قراءة الكشف والمقارنة</button>
+        <div id="sHint" hidden></div>
+        <div id="sOut" hidden>
+          <div class="row" style="margin-top:12px">
+            <label>فترة الكشف من <input type="date" id="sFrom"></label>
+            <label>إلى <input type="date" id="sTo"></label>
+          </div>
+          <div class="stats" id="sStats"></div>
+          <div class="row">
+            <button class="btn small" id="sMark" type="button" style="flex:0 0 auto"></button>
+            <button class="btn ghost small" id="sCopy" type="button" style="flex:0 0 auto">نسخ الفروقات (واتساب)</button>
+          </div>
+          <textarea id="sCopyFallback" hidden readonly style="min-height:150px"></textarea>
+          <div id="sResult"></div>
+        </div>
+      </div>
+    </details>
+
     <div class="panel" style="margin:18px 0 14px">
       <div class="row">
         <label>المذخر <select id="iSupplier"></select></label>
@@ -434,7 +472,7 @@ $('loginForm').addEventListener('submit', async e => {
   catch(err){ $('lErr').textContent=err.message; $('lErr').hidden=false; }
   finally{ $('lBtn').disabled=false; }
 });
-function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); $('appView').hidden=true; $('loginView').hidden=false; }
+function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); $('appView').hidden=true; $('loginView').hidden=false; }
 $('logoutBtn').addEventListener('click', async ()=>{ try{ await call('logout', S.token) }catch(e){} logoutLocal(); });
 
 async function enter(){
@@ -689,6 +727,7 @@ function invSuppliers(){
   const a=$('invSupplier').value, b=$('iSupplier').value;
   $('invSupplier').innerHTML=`<option value="">— اختر المذخر —</option>${o}`; $('invSupplier').value=S.suppliers.includes(a)?a:'';
   $('iSupplier').innerHTML=`<option value="">كل المذاخر</option>${o}`; if(S.suppliers.includes(b)) $('iSupplier').value=b;
+  const c=$('sSupplier').value; $('sSupplier').innerHTML=`<option value="">— اختر المذخر —</option>${o}`; $('sSupplier').value=S.suppliers.includes(c)?c:'';
 }
 function invPagesRender(){
   $('invPages').innerHTML=S.invPages.map((p,i)=>`<div class="inv-pg"><img src="${p}" data-pg="${i}" alt=""><b>${i+1}</b><button type="button" class="photo-x" data-pgx="${i}" aria-label="حذف الصفحة">✕</button></div>`).join('');
@@ -780,7 +819,7 @@ async function invSave(force){
   finally{ $('invSave').disabled=false; $('invSave').textContent='تأكيد الإدخال'; }
 }
 $('invForm').addEventListener('submit', e => { e.preventDefault(); invSave(false); });
-async function invLoad(){ if(!S.token) return; try{ S.inv=await call('invList', S.token)||[]; }catch(e){ return; } invRender(); }
+async function invLoad(){ if(!S.token) return; try{ S.inv=await call('invList', S.token)||[]; }catch(e){ return; } invRender(); stmtRender(); }
 function invFiltered(){
   const sup=$('iSupplier').value, st=$('iStatus').value, from=$('iFrom').value, to=$('iTo').value;
   return S.inv.filter(r=>(!sup||r.supplier===sup)&&(!st||(st==='matched'?r.matched:!r.matched))&&(!from||r.date>=from)&&(!to||r.date<=to))
@@ -836,6 +875,105 @@ $('iCsv').onclick = () => {
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=`قوائم-${$('iSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ---------- مطابقة كشف المذخر ---------- */
+S.sPages=[]; S.stmt=null;
+function sPagesRender(){
+  $('sPages').innerHTML=S.sPages.map((p,i)=>`<div class="inv-pg"><img src="${p}" data-spg="${i}" alt=""><b>${i+1}</b><button type="button" class="photo-x" data-spgx="${i}" aria-label="حذف الصفحة">✕</button></div>`).join('');
+  const n=S.sPages.length; $('sPgCount').textContent=n?`(${n})`:''; $('sRead').disabled=!n;
+  $('sCam').textContent=n?'📷 تصوير صفحة ثانية':'📷 تصوير صفحة';
+}
+async function sAddFiles(files){
+  for(const f of [...files]){
+    if(S.sPages.length>=10){ toast('أقصى عدد 10 صفحات'); break; }
+    try{ S.sPages.push(await compress(f, 1600, .72, 900000)); }catch(e){ toast('تعذّر قراءة الصورة'); }
+  }
+  sPagesRender();
+}
+$('sCam').onclick = () => $('sInput').click();
+$('sGalBtn').onclick = () => $('sGallery').click();
+$('sInput').onchange = async e => { await sAddFiles(e.target.files); e.target.value=''; };
+$('sGallery').onchange = async e => { await sAddFiles(e.target.files); e.target.value=''; };
+$('sPages').onclick = e => {
+  const x=e.target.dataset.spgx; if(x!=null){ S.sPages.splice(+x,1); sPagesRender(); return; }
+  const i=e.target.dataset.spg; if(i!=null){ $('lightImg').src=S.sPages[+i]; $('lightbox').hidden=false; }
+};
+function sHint(cls,html){ const h=$('sHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
+function stmtReset(){ S.sPages=[]; S.stmt=null; sPagesRender(); sHint('',''); $('sOut').hidden=true; }
+$('sSupplier').onchange = () => { if(S.stmt){ S.stmt=null; $('sOut').hidden=true; sHint('',''); } };
+$('sRead').onclick = async () => {
+  const sup=$('sSupplier').value;
+  if(!sup){ toast('اختر المذخر أولاً'); return $('sSupplier').focus(); }
+  const btn=$('sRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف…';
+  sHint('','جاري قراءة الكشف والمقارنة… (تاخذ ثواني)'); $('sOut').hidden=true;
+  try{
+    const r=await call('analyzeStatement', S.token, S.sPages, sup);
+    if(!r.ok){ sHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الصور واضحة وجرّب مرة ثانية.'); return; }
+    if(!r.invoices.length){ sHint('err','ما لكيت قوائم بالكشف. تأكد إنه كشف حساب وإن الصور واضحة.'); return; }
+    const ds=r.invoices.map(x=>x.date).filter(Boolean).sort();
+    S.stmt={ supplier:sup, rows:r.invoices, returns:r.returns||[], currency:r.currency };
+    $('sFrom').value=r.from||ds[0]||''; $('sTo').value=r.to||ds[ds.length-1]||'';
+    sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}. <b>راجع النتيجة</b> قبل التأشير.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    await invLoad();
+    $('sOut').hidden=false; stmtRender();
+  }catch(err){ sHint('err', esc(err.message||'صار خطأ')); }
+  finally{ btn.textContent='قراءة الكشف والمقارنة'; btn.disabled=!S.sPages.length; }
+};
+['sFrom','sTo'].forEach(id=>$(id).onchange=stmtRender);
+function stmtCompare(){
+  const st=S.stmt; if(!st) return null;
+  const from=$('sFrom').value, to=$('sTo').value;
+  const sys=S.inv.filter(r=>r.supplier===st.supplier);
+  const byKey={}; sys.forEach(r=>{ (byKey[invKey(r.invoiceNo)]=byKey[invKey(r.invoiceNo)]||[]).push(r); });
+  const ok=[], diff=[], missing=[], seen=new Set();
+  st.rows.forEach(x=>{
+    const k=invKey(x.invoiceNo), m=(byKey[k]||[])[0];
+    if(!m){ missing.push(x); return; }
+    seen.add(k);
+    if(x.amount==null) diff.push({s:x,r:m,why:'المبلغ ما انقرا من الكشف'});
+    else if(Math.abs(x.amount-m.amount)>=1 || (m.currency!==st.currency)) diff.push({s:x,r:m,why:''});
+    else ok.push({s:x,r:m});
+  });
+  const extra=sys.filter(r=>!seen.has(invKey(r.invoiceNo)) && (!from||r.date>=from) && (!to||r.date<=to));
+  const sum=a=>a.reduce((t,v)=>t+(v||0),0);
+  return { ok, diff, missing, extra,
+    stTotal:sum(st.rows.map(x=>x.amount)), sysTotal:sum(sys.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to)).map(r=>r.amount)) };
+}
+const dmy = d => d ? d.split('-').reverse().join('/') : '—';
+function stmtRender(){
+  if(!S.stmt || $('sOut').hidden) return;
+  const c=stmtCompare(), cur=S.stmt.currency, toMark=c.ok.filter(x=>!x.r.matched);
+  $('sStats').innerHTML=`<div class="stat"><b class="inv-amt">${fmtAmt(c.stTotal,cur)}</b><span>مجموع الكشف (${S.stmt.rows.length} قائمة)</span></div>
+    <div class="stat"><b class="inv-amt">${fmtAmt(c.sysTotal,cur)}</b><span>المدخل عدنا بنفس الفترة</span></div>
+    <div class="stat"><b class="inv-amt" style="color:${Math.abs(c.stTotal-c.sysTotal)<1?'var(--accent)':'var(--danger)'}">${fmtAmt(c.stTotal-c.sysTotal,cur)}</b><span>الفرق</span></div>`;
+  $('sMark').hidden=!toMark.length; $('sMark').textContent=`تأشير المتطابقة مطابقة (${toMark.length})`;
+  const tbl=(head,rows)=>`<div class="tablewrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const grp=(cls,title,n,body)=>`<div class="cmp-g ${cls}"><h3>${title} <span class="count">${n}</span></h3>${n?body:'<div class="hint">لا يوجد ✓</div>'}</div>`;
+  $('sResult').innerHTML=
+    grp('bad','بالكشف وما مدخلة عدنا', c.missing.length, tbl(['رقم القائمة','التاريخ','المبلغ'], c.missing.map(x=>`<tr><td dir="ltr">${esc(x.invoiceNo)}</td><td>${dmy(x.date)}</td><td>${x.amount!=null?fmtAmt(x.amount,cur):'—'}</td></tr>`)))+
+    grp('bad','مدخلة عدنا وما موجودة بالكشف', c.extra.length, tbl(['رقم القائمة','التاريخ','المبلغ'], c.extra.map(r=>`<tr><td dir="ltr">${esc(r.invoiceNo)}</td><td>${dmy(r.date)}</td><td>${fmtAmt(r.amount,r.currency)}</td></tr>`)))+
+    grp('warn','المبلغ مختلف', c.diff.length, tbl(['رقم القائمة','بالكشف','عدنا','الفرق'], c.diff.map(d=>`<tr><td dir="ltr">${esc(d.r.invoiceNo)}</td><td>${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}</td><td>${fmtAmt(d.r.amount,d.r.currency)}</td><td>${d.why?esc(d.why):fmtAmt(d.s.amount-d.r.amount,cur)}</td></tr>`)))+
+    grp('ok','متطابقة', c.ok.length, tbl(['رقم القائمة','التاريخ','المبلغ',''], c.ok.map(x=>`<tr><td dir="ltr">${esc(x.r.invoiceNo)}</td><td>${dmy(x.r.date)}</td><td>${fmtAmt(x.r.amount,x.r.currency)}</td><td>${x.r.matched?'✓ مؤشرة':''}</td></tr>`)))+
+    (S.stmt.returns.length?grp('','مردودات مذكورة بالكشف', S.stmt.returns.length, tbl(['الرقم','التاريخ','المبلغ'], S.stmt.returns.map(x=>`<tr><td dir="ltr">${esc(x.invoiceNo)}</td><td>${dmy(x.date)}</td><td>${x.amount!=null?fmtAmt(x.amount,cur):'—'}</td></tr>`))):'');
+}
+$('sMark').onclick = async () => {
+  const ids=stmtCompare().ok.filter(x=>!x.r.matched).map(x=>x.r.id); if(!ids.length) return;
+  $('sMark').disabled=true;
+  try{ const n=await call('setInvMatched', S.token, ids, true); toast(`تم تأشير ${n} قائمة مطابقة ✓`); await invLoad(); }catch(err){ fail(err); }
+  finally{ $('sMark').disabled=false; }
+};
+$('sCopy').onclick = () => {
+  const c=stmtCompare(); if(!c) return; const cur=S.stmt.currency;
+  const L=[`مطابقة كشف ${S.stmt.supplier}${$('sFrom').value?` من ${dmy($('sFrom').value)}`:''}${$('sTo').value?` إلى ${dmy($('sTo').value)}`:''}`];
+  if(c.missing.length) L.push('','قوائم موجودة بالكشف وما واصلة لنا:',...c.missing.map(x=>`- رقم ${x.invoiceNo} | ${dmy(x.date)} | ${x.amount!=null?fmtAmt(x.amount,cur):'—'}`));
+  if(c.extra.length) L.push('','قوائم واصلة لنا وما موجودة بالكشف:',...c.extra.map(r=>`- رقم ${r.invoiceNo} | ${dmy(r.date)} | ${fmtAmt(r.amount,r.currency)}`));
+  if(c.diff.length) L.push('','مبالغ مختلفة:',...c.diff.map(d=>`- رقم ${d.r.invoiceNo}: بالكشف ${d.s.amount!=null?fmtAmt(d.s.amount,cur):'—'}، بالقائمة ${fmtAmt(d.r.amount,d.r.currency)}`));
+  if(L.length===1) L.push('','كل القوائم متطابقة ✓');
+  L.push('',`مجموع الكشف: ${fmtAmt(c.stTotal,cur)} | مجموع القوائم الواصلة: ${fmtAmt(c.sysTotal,cur)}`);
+  const t=L.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ — الصقه بالواتساب'))
+  .catch(()=>{ const f=$('sCopyFallback'); f.value=t; f.hidden=false; f.select(); toast('حدّد النص وانسخه'); });
 };
 
 /* ---------- report ---------- */
