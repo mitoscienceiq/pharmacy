@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-15.2">
+<meta name="app-build" content="2026-12-15.3">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -64,6 +64,9 @@ textarea{resize:vertical;min-height:60px}
 .src-btns button:first-child{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.photo-drop .ph b{display:block;color:var(--fg);font-family:var(--f-display)}
 .upd-bar{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--accent);color:var(--accent-ink);border:0;font:inherit;font-weight:600;padding:12px 16px calc(12px + env(safe-area-inset-top,0px)*0);text-align:center;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0 / .2)}
 .upd-bar[hidden]{display:none}
+.net-bar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--pending-soft);color:var(--fg);border:1px solid var(--pending);border-radius:var(--r);padding:8px 12px;margin:0 0 10px;font-size:.88rem}
+.net-bar[hidden]{display:none}.net-bar button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:var(--pending);color:#fff;cursor:pointer}
+.sync-info{font-size:.75rem;color:var(--muted);min-height:1em}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:500;z-index:20;max-width:90vw;text-align:center}
 .note{padding:10px 12px;border-radius:8px;background:var(--pending-soft);color:var(--pending);font-size:.88rem;margin-bottom:12px}
 .note.err{background:var(--danger-soft);color:var(--danger)}
@@ -192,6 +195,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   <header class="top">
     <div><h1>نظام إدارة الصيدلية</h1><p class="sub">المردودات والوصفات والقوائم</p></div>
     <div class="who" id="who"></div>
+    <div class="sync-info" id="syncInfo"></div>
   </header>
   <nav class="tabs">
     <button data-view="add" class="on">المردود</button>
@@ -201,6 +205,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <button data-view="inv">القوائم</button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </nav>
+  <div class="net-bar" id="netBar" hidden><span id="netMsg">⚠️ ماكو اتصال بالخادم — المعروض من آخر تحديث</span><button type="button" id="netRetry">إعادة المحاولة</button></div>
   <div id="banner"></div>
 
   <section id="view-add" hidden>
@@ -454,11 +459,25 @@ function call(fn, ...args){
     .withFailureHandler(e => rej(callFail((e && e.message) || String(e))))
     [fn](...args));
   const url = 'https:' + '/' + '/script.google.com/macros/s/' + API_ID + '/exec';
-  return fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect:'follow' })
-    .then(r => r.json(), () => { throw new Error('ما كدرت أوصل للخادم، تأكد من الإنترنت'); })
+  /* حد زمني لكل طلب حتى ما يبقى صافن، وإعادة محاولة وحدة لطلبات القراءة */
+  const slow = /^analyze/.test(fn), ms = slow ? 150000 : 30000, canRetry = READ_FNS.has(fn);
+  const once = () => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    return fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect:'follow', signal: ac.signal })
+      .then(r => r.json(), e => { const x = new Error(ac.signal.aborted ? 'الاتصال بطيء وما وصل رد من الخادم، جرّب مرة ثانية' : 'ما كدرت أوصل للخادم، تأكد من الإنترنت'); x.net = true; throw x; })
+      .finally(() => clearTimeout(t));
+  };
+  return once().catch(e => (e.net && canRetry) ? new Promise(r => setTimeout(r, 1500)).then(once) : Promise.reject(e))
+    .then(d => { netState(true); return d; }, e => { if(e.net) netState(false); throw e; })
     .catch(e => { throw e instanceof SyntaxError ? new Error('رد غريب من الخادم، جرّب مرة ثانية') : e; })
     .then(d => { if(d && d.ok) return d.result; throw callFail(d && d.error); });
 }
+const READ_FNS = new Set(['bootstrap','archive','thumbs','getPhoto','getRxPhoto','listUsers','getData','rxList','invList']);
+function netState(ok){
+  $('netBar').hidden = ok;
+  if(!ok) $('netMsg').textContent = '⚠️ ماكو اتصال بالخادم' + (S.syncAt ? ' — المعروض من آخر تحديث ' + agoText(S.syncAt) : '');
+}
+const agoText = t => { const m=Math.round((Date.now()-t)/60000); return m<1?'قبل لحظات':m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.round(m/60)} ساعة`:`بتاريخ ${new Date(t).toLocaleDateString('en-GB')}`; };
 function toast(m){ const t=$('toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,2800); }
 const fail = e => toast(e.message || 'صار خطأ');
 
@@ -469,41 +488,74 @@ $('loginForm').addEventListener('submit', async e => {
   catch(err){ $('lErr').textContent=err.message; $('lErr').hidden=false; }
   finally{ $('lBtn').disabled=false; }
 });
-function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); rsReset(); $('appView').hidden=true; $('loginView').hidden=false; }
+function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); cacheClear(); S.items=[]; S.photos={}; S.syncAt=0; S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); rsReset(); $('appView').hidden=true; $('loginView').hidden=false; }
 $('logoutBtn').addEventListener('click', async ()=>{ try{ await call('logout', S.token) }catch(e){} logoutLocal(); });
 
+/* ---------- البيانات: تفتح فوراً من نسخة الموبايل، وتتحدث بالخلفية بطلب واحد ---------- */
+const CACHE_KEY='rt-cache-v1';
+function cacheGet(){ try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); return c && c.token===S.token ? c : null; }catch(e){ return null; } }
+function cacheSet(d){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({ token:S.token, at:Date.now(), data:d })); }catch(e){} }
+function cacheClear(){ try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
+S.arch={ returns:{}, rx:{}, inv:{} }; S.archDone={};
+const mergeArch = (list, kind) => { const ids=new Set(list.map(x=>x.id)); return list.concat(Object.values(S.arch[kind]).filter(x=>!ids.has(x.id))); };
+function applyData(d){
+  S.me=d.me; S.suppliers=d.suppliers; S.since=d.since||'';
+  S.items=mergeArch(d.returns||[], 'returns'); S.rx=mergeArch(d.rx||[], 'rx'); S.inv=mergeArch(d.inv||[], 'inv');
+  $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
+  const isAdmin = S.me.role==='admin';
+  $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin;
+  renderSuppliers(); invSuppliers(); render(); rxRender(); invRender(); stmtRender();
+}
+function syncInfo(){ $('syncInfo').textContent = S.syncing ? 'جاري التحديث…' : (S.syncAt ? 'آخر تحديث ' + agoText(S.syncAt) : ''); }
+setInterval(syncInfo, 60000);
 async function enter(){
   $('loginView').hidden=true; $('appView').hidden=false;
-  $('banner').innerHTML='<div class="note">جاري التحميل…</div>';
+  const c=cacheGet(), v=store.get('rt-view'), view=['add','pending','report','rx','inv','settings'].includes(v) ? v : 'add';
+  if(c){ S.syncAt=c.at; applyData(c.data); setView(view, true); }
+  else $('banner').innerHTML='<div class="note">جاري التحميل…</div>';
   await refresh();
   $('banner').innerHTML='';
   if(!S.me) return;
-  const v = store.get('rt-view');
-  setView(['add','pending','report','rx','inv','settings'].includes(v) ? v : 'add');
-  rxLoad(); invLoad();
+  if(!c) setView(view, true);
 }
-async function refresh(){
+/* طلب واحد لكل البيانات. إذا اكو طلب شغال، ينتظره ويعيد مرة وحدة بعده */
+function refresh(){
+  if(!S.token) return Promise.resolve();
+  if(S.refreshing){ S.refreshAgain=true; return S.refreshing; }
+  S.syncing=true; syncInfo();
+  S.refreshing=(async()=>{
+    try{ const d=await call('bootstrap', S.token); S.syncAt=Date.now(); cacheSet(d); applyData(d); }
+    catch(e){ if(!e.net || !S.me) fail(e); }
+    finally{ S.syncing=false; S.refreshing=null; syncInfo(); if(S.refreshAgain){ S.refreshAgain=false; refresh(); } }
+  })();
+  return S.refreshing;
+}
+/* الأقدم من شهر: ينزل بس من تطلب فترة أقدم */
+async function ensureArchive(kind, from, to){
+  if(!from || !S.since || from>=S.since) return false;
+  const end = (!to || to>=S.since) ? S.since : to, key=kind+':'+from+':'+end;
+  if(S.archDone[key]) return false;
+  S.archDone[key]=true;
   try{
-    const d = await call('getData', S.token);
-    S.me=d.me; S.suppliers=d.suppliers; S.items=d.returns;
-    $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
-    const isAdmin = S.me.role==='admin';
-    $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; 
-    if(isAdmin) loadUsers();
-    renderSuppliers(); render(); invSuppliers();
-  }catch(e){ fail(e); }
+    const rows=await call('archive', S.token, kind, from, end);
+    rows.forEach(r=>S.arch[kind][r.id]=r);
+    if(kind==='returns') S.items=mergeArch(S.items,'returns'); else if(kind==='rx') S.rx=mergeArch(S.rx,'rx'); else S.inv=mergeArch(S.inv,'inv');
+    return true;
+  }catch(e){ S.archDone[key]=false; fail(e); return false; }
 }
+$('netRetry').onclick = () => refresh();
+window.addEventListener('online', () => refresh());
+window.addEventListener('offline', () => netState(false));
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
-function setView(v){
+function setView(v, noSync){
   S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
   ['add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
-  if(v==='add') render();
-  else if(v==='rx'){ rxRender(); rxLoad(); }
-  else if(v==='inv'){ invRender(); invLoad(); }
-  else refresh();
+  render(); rxRender(); invRender();
+  if(v==='settings' && S.me && S.me.role==='admin') loadUsers();
+  if(!noSync && Date.now()-(S.syncAt||0) > 60000) refresh();
 }
 
 /* ---------- photo ---------- */
@@ -591,13 +643,43 @@ $('addForm').addEventListener('submit', async e => {
 
 /* ---------- photos ---------- */
 const loadingP = new Set();
-function thumb(it){
-  if(!it.hasPhoto) return `<div class="thumb">بلا صورة</div>`;
-  if(S.photos[it.id]) return `<img class="thumb" src="${S.photos[it.id]}" data-zoom="${it.id}" alt="">`;
-  if(!loadingP.has(it.id)){ loadingP.add(it.id); call('getPhoto', S.token, it.id).then(d=>{ if(d){ S.photos[it.id]=d; render(); } }).catch(()=>{}); }
-  return `<div class="thumb">…</div>`;
+/* الصور المصغّرة: تنحفظ بالموبايل (IndexedDB)، والناقصة تنطلب كلها بطلب واحد */
+const thumbDB = (() => { let p=null; return () => p || (p = new Promise(res => { try{ const r=indexedDB.open('rt-thumbs',1); r.onupgradeneeded=()=>r.result.createObjectStore('t'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }catch(e){ res(null); } })); })();
+async function idbGet(keys){ const db=await thumbDB(); if(!db) return {}; return new Promise(res=>{ const out={}, st=db.transaction('t').objectStore('t'); let n=keys.length; if(!n) return res(out); keys.forEach(k=>{ const q=st.get(k); q.onsuccess=()=>{ if(q.result) out[k]=q.result; if(!--n) res(out); }; q.onerror=()=>{ if(!--n) res(out); }; }); }); }
+async function idbPut(obj){ const db=await thumbDB(); if(!db) return; try{ const tx=db.transaction('t','readwrite'), st=tx.objectStore('t'); Object.entries(obj).forEach(([k,v])=>v&&st.put(v,k)); }catch(e){} }
+S.thumbQ=new Set();
+function wantThumb(key){
+  if(loadingP.has(key)) return; loadingP.add(key); S.thumbQ.add(key);
+  clearTimeout(wantThumb.t); wantThumb.t=setTimeout(flushThumbs, 60);
 }
-document.addEventListener('click', e => { const z=e.target.dataset&&e.target.dataset.zoom; if(z&&S.photos[z]){ $('lightImg').src=S.photos[z]; $('lightbox').hidden=false; } });
+async function flushThumbs(){
+  const keys=[...S.thumbQ]; S.thumbQ.clear(); if(!keys.length) return;
+  const local=await idbGet(keys); Object.assign(S.photos, local);
+  const miss=keys.filter(k=>!local[k]);
+  if(Object.keys(local).length){ render(); rxRender(); }
+  for(let i=0;i<miss.length;i+=24){
+    const part=miss.slice(i,i+24);
+    try{
+      const got=await call('thumbs', S.token, part.map(k=>({k:k[0], id:k.slice(2)})));
+      Object.assign(S.photos, got); idbPut(got);
+      part.filter(k=>!got[k]).forEach(k=>loadingP.delete(k));
+      render(); rxRender();
+    }catch(e){ part.forEach(k=>loadingP.delete(k)); }
+  }
+}
+function thumb(it){
+  const k='r:'+it.id;
+  if(!it.hasPhoto) return `<div class="thumb">بلا صورة</div>`;
+  if(S.photos[k]) return `<img class="thumb" src="${S.photos[k]}" data-zoom="${k}" alt="">`;
+  wantThumb(k); return `<div class="thumb">…</div>`;
+}
+/* التكبير: المصغّرة تطلع فوراً، والصورة الكاملة تنزل وتبدّلها */
+document.addEventListener('click', async e => {
+  const z=e.target.dataset&&e.target.dataset.zoom; if(!z||!S.photos[z]) return;
+  $('lightImg').src=S.full&&S.full[z]||S.photos[z]; $('lightbox').hidden=false;
+  if(S.full&&S.full[z]) return;
+  try{ const d=await call(z[0]==='x'?'getRxPhoto':'getPhoto', S.token, z.slice(2)); if(d){ (S.full=S.full||{})[z]=d; if(!$('lightbox').hidden) $('lightImg').src=d; } }catch(err){}
+});
 $('lightbox').onclick = () => $('lightbox').hidden=true;
 
 /* ---------- pending ---------- */
@@ -670,13 +752,12 @@ $('rxForm').addEventListener('submit', async e => {
   }catch(err){ fail(err); }
   finally{ $('rxSave').disabled=false; $('rxSave').textContent='حفظ الوصفة'; }
 });
-async function rxLoad(){ if(!S.token) return; try{ S.rx = await call('rxList', S.token) || []; }catch(e){ return; } rxRender(); }
+const rxLoad = () => refresh();
 function rxThumb(r){
-  const k='rx:'+r.id;
+  const k='x:'+r.id;
   if(!r.hasPhoto) return `<div class="thumb">بلا صورة</div>`;
   if(S.photos[k]) return `<img class="thumb" src="${S.photos[k]}" data-zoom="${k}" alt="">`;
-  if(!loadingP.has(k)){ loadingP.add(k); call('getRxPhoto', S.token, r.id).then(d=>{ if(d){ S.photos[k]=d; rxRender(); } }).catch(()=>{}); }
-  return `<div class="thumb">…</div>`;
+  wantThumb(k); return `<div class="thumb">…</div>`;
 }
 function rxRender(){
   const open=S.rx.filter(r=>!r.posted).length;
@@ -685,7 +766,7 @@ function rxRender(){
   if(S.view!=='rx') return;
   const f=$('rxFilter').value, isAdmin=S.me&&S.me.role==='admin';
   const l=S.rx.filter(r=>!f||(f==='open'?!r.posted:r.posted)).sort((a,b)=>b.createdAt-a.createdAt);
-  $('rxSum').textContent=`(${l.length})`;
+  $('rxSum').textContent=`(${l.length})${f!=='open'?' — آخر شهر':''}`;
   if(!l.length){ $('rxList').innerHTML=`<div class="empty-state"><b>${f==='open'?'كل الوصفات مُرحّلة ✓':'لا توجد وصفات'}</b>${f==='open'?'الوصفة الجديدة تظهر هنا لحين ترحيلها بالسجل.':''}</div>`; return; }
   $('rxList').innerHTML=`<div class="items">${l.map(r=>`<div class="item rx-item ${r.posted?'posted':''}">
     <label class="rx-tick" title="${r.posted?'مُرحّلة بالسجل':'تأشير الترحيل بالسجل'}"><input type="checkbox" data-post="${r.id}" ${r.posted?'checked':''} ${r.posted&&!isAdmin?'disabled':''}>${r.posted?'مُرحّلة':'ترحيل'}</label>
@@ -813,7 +894,7 @@ async function invSave(force){
   finally{ $('invSave').disabled=false; $('invSave').textContent='تأكيد الإدخال'; }
 }
 $('invForm').addEventListener('submit', e => { e.preventDefault(); invSave(false); });
-async function invLoad(){ if(!S.token) return; try{ S.inv=await call('invList', S.token)||[]; }catch(e){ return; } invRender(); stmtRender(); }
+const invLoad = () => refresh();
 function invFiltered(){
   const sup=$('iSupplier').value, st=$('iStatus').value, from=$('iFrom').value, to=$('iTo').value;
   return S.inv.filter(r=>(!sup||r.supplier===sup)&&(!st||(st==='matched'?r.matched:!r.matched))&&(!from||r.date>=from)&&(!to||r.date<=to))
@@ -822,6 +903,7 @@ function invFiltered(){
 function invTotals(rows){ const t={}; rows.forEach(r=>t[r.currency]=(t[r.currency]||0)+r.amount); return Object.keys(t).sort().map(c=>fmtAmt(t[c],c)).join(' + ')||fmtAmt(0); }
 function invRender(){
   if(S.view!=='inv') return;
+  if($('iFrom').value && S.since && $('iFrom').value<S.since){ ensureArchive('inv', $('iFrom').value, $('iTo').value).then(ch=>{ if(ch){ invRender(); stmtRender(); } }); }
   const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length;
   $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>`;
   $('iAll').hidden=!open;
@@ -927,12 +1009,12 @@ $('sRead').onclick = async () => {
     S.stmt={ supplier:sup, rows:r.invoices, returns:r.returns||[], currency:r.currency };
     $('sFrom').value=r.from||ds[0]||''; $('sTo').value=r.to||ds[ds.length-1]||'';
     sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('sFrom').value,$('sTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
-    await invLoad();
+    await invLoad(); await ensureArchive('inv', $('sFrom').value, $('sTo').value);
     $('sOut').hidden=false; stmtRender();
   }catch(err){ sHint('err', esc(err.message||'صار خطأ')); }
   finally{ btn.textContent='قراءة الكشف والمقارنة'; btn.disabled=!S.sPages.length; }
 };
-['sFrom','sTo'].forEach(id=>$(id).onchange=stmtRender);
+['sFrom','sTo'].forEach(id=>$(id).onchange=async()=>{ await ensureArchive('inv', $('sFrom').value, $('sTo').value); stmtRender(); });
 function stmtCompare(){
   const st=S.stmt; if(!st) return null;
   const from=$('sFrom').value, to=$('sTo').value;
@@ -1139,6 +1221,7 @@ function filtered(){
 }
 function renderReport(){
   if(S.view!=='report') return;
+  if($('rFrom').value && S.since && $('rFrom').value<S.since){ ensureArchive('returns', $('rFrom').value, $('rTo').value).then(ch=>{ if(ch) render(); }); }
   const rows=filtered(), c={pending:0,delivered:0,credited:0}; rows.forEach(r=>c[stOf(r)]++);
   const q=rows.reduce((s,r)=>s+(+r.qty||0),0);
   $('stats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>ايتم (مجموع العدد ${q})</span></div>
