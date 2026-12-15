@@ -144,14 +144,8 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 .pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px}
 .pcard .pname{font-family:var(--f-display);font-size:1.15rem;font-weight:700;overflow-wrap:anywhere;direction:ltr;text-align:right}
 .pcard .psci{color:var(--muted);font-size:.9rem;direction:ltr;text-align:right}
-.prices{display:flex;gap:10px;flex-wrap:wrap}
-.price{flex:1 1 140px;background:var(--accent-soft);border-radius:var(--r);padding:12px 14px}
-.price span{display:block;font-size:.8rem;color:var(--muted)}
-.price b{font-family:var(--f-display);font-size:1.7rem;color:var(--accent);font-variant-numeric:tabular-nums}
-.price small{color:var(--muted);margin-right:4px}
 .price.buy{background:var(--sunk)}
 .price.buy b{color:var(--fg);font-size:1.25rem}
-.noprice{background:var(--pending-soft);color:var(--pending);border-radius:var(--r);padding:12px 14px;font-weight:500}
 .pmeta{color:var(--muted);font-size:.8rem;display:flex;gap:12px;flex-wrap:wrap}
 .codes{direction:ltr;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;color:var(--muted)}
 .pactions{display:flex;gap:8px;flex-wrap:wrap}
@@ -169,8 +163,6 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 .modal-card{background:var(--surface);border-radius:var(--r);padding:14px;width:min(440px,100%);display:grid;gap:10px}
 .modal-h{display:flex;justify-content:space-between;align-items:center}
 .modal-h .x{border:0;background:none;font-size:1.6rem;color:var(--muted);cursor:pointer;line-height:1}
-#reader{width:100%;min-height:220px;background:#000;border-radius:8px;overflow:hidden}
-#reader video{width:100%!important;display:block}
 label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}
 label.chk input{margin-top:5px;accent-color:var(--accent)}
 .bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
@@ -208,18 +200,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   </nav>
   <div id="banner"></div>
 
-  <section id="view-prices" hidden>
-    <div class="panel">
-      <div class="search-row">
-        <input type="search" id="pq" placeholder="امسح الباركود أو اكتب اسم الدواء" autocomplete="off" dir="auto" enterkeyhint="search">
-        <button class="btn icon-btn" id="scanBtn" type="button" aria-label="مسح الباركود بالكاميرا" title="مسح بالكاميرا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
-      </div>
-      <div class="hint" id="catInfo">جاري تحميل قائمة الأدوية…</div>
-    </div>
-    <div id="pResult"></div>
-    <div id="pList"></div>
-  </section>
-
   <section id="view-add" hidden>
     <form class="panel" id="addForm">
       <div class="photo-drop" id="photoDrop" tabindex="0">
@@ -233,7 +213,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <label>المذخر <select id="supplier"></select></label>
       <div class="row">
         <label>اسم الايتم
-          <span class="search-row"><input type="text" id="itemName" dir="auto"><button class="btn ghost icon-btn" id="addScan" type="button" aria-label="اسم الايتم من الباركود" title="من الباركود"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></span></label>
+          <input type="text" id="itemName" dir="auto"></label>
         <label style="flex:0 1 110px">العدد <input type="number" id="qty" min="1" inputmode="numeric" placeholder="1"></label>
       </div>
       <div class="row">
@@ -410,15 +390,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 
   <section id="view-settings" hidden>
     <div style="display:grid;gap:14px">
-      <div class="panel" id="adminItems" hidden>
-        <h3>قائمة الأدوية</h3>
-        <p class="hint" id="itemsCount"></p>
-        <label>ملف Excel <span class="hint">(تصدير ميدجرام أو أي ملف بيه عمود "اسم المادة" و"الباركود")</span>
-          <input type="file" id="impFile" accept=".xlsx,.xls,.csv"></label>
-        <label class="chk"><input type="checkbox" id="impPrices"> حدّث الأسعار من الملف <span class="hint">(إذا ما مأشر: الملف يملي بس الأسعار الفارغة، وما يمسح الأسعار اللي عدّلها الكادر)</span></label>
-        <button class="btn small" id="impBtn" type="button">استيراد</button>
-        <div id="impMsg"></div>
-      </div>
       <div class="panel" id="adminSupp" hidden>
         <h3>المذاخر</h3>
         <div class="row"><input type="text" id="newSupplier" placeholder="اسم مذخر جديد"><button class="btn small" id="addSupplierBtn" type="button" style="flex:0 0 auto">إضافة</button></div>
@@ -451,15 +422,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 </section>
 </div>
 
-<div class="modal" id="scanModal" hidden>
-  <div class="modal-card">
-    <div class="modal-h"><b>مسح الباركود</b><button type="button" class="x" id="scanClose" aria-label="إغلاق">×</button></div>
-    <div id="reader"></div>
-    <div id="scanMsg" class="hint">وجّه الكاميرا على الباركود</div>
-    <label class="btn ghost" for="scanFile" style="text-align:center">صوّر الباركود بدل الكاميرا المباشرة</label>
-    <input type="file" id="scanFile" accept="image/*" capture="environment" hidden>
-  </div>
-</div>
 <div class="toast" id="toast" hidden></div>
 <div class="lightbox" id="lightbox" hidden><img id="lightImg" alt=""></div>
 
@@ -503,7 +465,7 @@ $('loginForm').addEventListener('submit', async e => {
   catch(err){ $('lErr').textContent=err.message; $('lErr').hidden=false; }
   finally{ $('lBtn').disabled=false; }
 });
-function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); rsReset(); $('appView').hidden=true; $('loginView').hidden=false; }
+function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); rsReset(); $('appView').hidden=true; $('loginView').hidden=false; }
 $('logoutBtn').addEventListener('click', async ()=>{ try{ await call('logout', S.token) }catch(e){} logoutLocal(); });
 
 async function enter(){
@@ -512,11 +474,9 @@ async function enter(){
   await refresh();
   $('banner').innerHTML='';
   if(!S.me) return;
-  catLoad();
   const v = store.get('rt-view');
   setView(['add','pending','report','rx','inv','settings'].includes(v) ? v : 'add');
   rxLoad(); invLoad();
-  catSync();
 }
 async function refresh(){
   try{
@@ -524,7 +484,7 @@ async function refresh(){
     S.me=d.me; S.suppliers=d.suppliers; S.items=d.returns;
     $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
     const isAdmin = S.me.role==='admin';
-    $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; $('adminItems').hidden = !isAdmin;
+    $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; 
     if(isAdmin) loadUsers();
     renderSuppliers(); render(); invSuppliers();
   }catch(e){ fail(e); }
@@ -534,14 +494,12 @@ async function refresh(){
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
 function setView(v){
   S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
-  ['prices','add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
+  ['add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
-  clearInterval(setView.t);
-  if(v==='prices'){ renderPrices(); catSync(); setView.t=setInterval(()=>{ if(!document.hidden) catSync(); }, 90000); if(FINE) $('pq').focus(); }
-  else if(v==='add') render();
+  if(v==='add') render();
   else if(v==='rx'){ rxRender(); rxLoad(); }
   else if(v==='inv'){ invRender(); invLoad(); }
-  else { refresh(); if(v==='settings') catInfo(); }
+  else refresh();
 }
 
 /* ---------- photo ---------- */
@@ -1234,319 +1192,6 @@ $('cpBtn').onclick = async () => { try{ await call('changePassword', S.token, $(
 
 function render(){ renderPending(); renderReport(); rsRender(); }
 
-/* =====================================================================
- *  قائمة الأدوية والأسعار
- *  تنحفظ نسخة منها بالموبايل، والمسح والبحث يصيرون فوراً بدون انتظار.
- *  كل دقيقة ونص (والتبويب مفتوح) تنسحب التعديلات الجديدة بس.
- * ===================================================================== */
-const I = {id:0,name:1,bc:2,ex:3,sci:4,sb:5,ss:6,ut:7,ub:8,bb:9,bs:10};
-const CAT = { items:[], byId:new Map(), pos:new Map(), byCode:new Map(), since:0, loaded:false, syncing:null, lastSync:0 };
-const FINE = window.matchMedia && matchMedia('(pointer:fine)').matches;   // كمبيوتر بماوس (وغالباً قارئ USB)
-const P = { id:null, code:null, mode:null, edit:false, linkQ:'' };       // حالة شاشة الأسعار
-
-const norm = s => String(s||'').toLowerCase()
-  .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,'')
-  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const fmtP = n => n==null ? '—' : Number(n).toLocaleString('en-US');
-const codesOf = it => [it[I.bc]].concat(String(it[I.ex]||'').split(',')).map(c=>String(c||'').trim()).filter(Boolean);
-const catKey = () => 'rt-cat-' + (S.me ? S.me.username : '');
-
-function catIndexOne(it){ it._n = norm(it[I.name]+' '+it[I.sci]); it._s = norm(it[I.sci]); codesOf(it).forEach(c=>CAT.byCode.set(c,it)); }
-function catReindex(){
-  CAT.byId=new Map(); CAT.pos=new Map(); CAT.byCode=new Map();
-  CAT.items.forEach((it,i)=>{ CAT.byId.set(it[0],it); CAT.pos.set(it[0],i); catIndexOne(it); });
-}
-function catPut(list){
-  let codesChanged=false;
-  list.forEach(it=>{
-    if(CAT.pos.has(it[0])){ const i=CAT.pos.get(it[0]); const old=CAT.items[i]; if(codesOf(old).join()!==codesOf(it).join()) codesChanged=true; CAT.items[i]=it; }
-    else { CAT.pos.set(it[0], CAT.items.length); CAT.items.push(it); }
-    CAT.byId.set(it[0],it); catIndexOne(it);
-  });
-  if(codesChanged) catReindex();
-}
-function catSave(){ try{ localStorage.setItem(catKey(), JSON.stringify({since:CAT.since, items:CAT.items})); }catch(e){ try{ localStorage.removeItem(catKey()); }catch(_){} } }
-function catLoad(){
-  try{ const d=JSON.parse(localStorage.getItem(catKey())||'null'); if(d && Array.isArray(d.items)){ CAT.items=d.items; CAT.since=d.since||0; CAT.loaded=CAT.items.length>0; } }catch(e){}
-  catReindex(); catInfo();
-}
-function catReset(){ CAT.items=[]; CAT.since=0; CAT.loaded=false; catReindex(); P.id=P.code=P.mode=null; }
-function catInfo(){
-  const t = CAT.items.length ? `${CAT.items.length.toLocaleString('en-US')} مادة` : '';
-  const priced = CAT.items.filter(it=>it[I.sb]!=null).length;
-  if($('catInfo')) $('catInfo').textContent = CAT.syncing && !CAT.loaded ? 'جاري تحميل قائمة الأدوية لأول مرة…' :
-    (CAT.items.length ? `${t} · ${priced.toLocaleString('en-US')} منها بيها سعر` : 'قائمة الأدوية فارغة. المدير يستوردها من الإعدادات.');
-  if($('itemsCount')) $('itemsCount').textContent = CAT.items.length ? `${t} بالنظام، ${priced.toLocaleString('en-US')} منها بيها سعر بيع.` : 'ماكو أدوية بالنظام بعد.';
-}
-async function catSync(full){
-  if(!S.token) return;
-  if(CAT.syncing) return CAT.syncing;
-  const since = full || !CAT.loaded ? 0 : Math.max(0, CAT.since - 5000);
-  CAT.syncing = (async () => {
-    catInfo();
-    let offset=0, now=null, got=[];
-    do{
-      const r = await call('itemsSync', S.token, since, offset);
-      if(now===null) now=r.now;
-      got = got.concat(r.items); offset = r.next;
-      if(!since && $('catInfo')) $('catInfo').textContent = `جاري تحميل قائمة الأدوية… ${got.length.toLocaleString('en-US')} / ${r.total.toLocaleString('en-US')}`;
-    } while(offset!==null && offset!==undefined);
-    if(!since){ CAT.items=got; catReindex(); } else if(got.length) catPut(got);
-    CAT.since=now; CAT.loaded=true; CAT.lastSync=Date.now(); catSave();
-    if(got.length && S.view==='prices') renderPrices(true);
-  })().catch(fail).finally(()=>{ CAT.syncing=null; catInfo(); });
-  return CAT.syncing;
-}
-function lookupCode(code){
-  code=String(code||'').trim(); if(!code) return null;
-  const tries=[code, code.replace(/^0+/,''), '0'+code];
-  for(const c of tries){ const it=CAT.byCode.get(c); if(it) return it; }
-  return null;
-}
-function searchItems(q, limit){
-  const t = norm(q).split(' ').filter(Boolean); if(!t.length) return [];
-  const out=[];
-  for(const it of CAT.items){ if(t.every(w=>it._n.includes(w))) out.push(it); }
-  const q0=t[0];
-  out.sort((a,b)=> (b._n.startsWith(q0)-a._n.startsWith(q0)) || ((b[I.sb]!=null)-(a[I.sb]!=null)) || a[I.name].length-b[I.name].length);
-  return out.slice(0, limit||30);
-}
-const looksLikeCode = q => /^[0-9A-Za-z\-]{4,}$/.test(q.trim()) && /\d/.test(q);
-
-/* ---------- شاشة الأسعار ---------- */
-let pqT=null;
-$('pq').addEventListener('input', () => { clearTimeout(pqT); pqT=setTimeout(()=>{ P.mode=null; renderPrices(); }, 120); });
-$('pq').addEventListener('keydown', e => {
-  if(e.key!=='Enter') return;
-  e.preventDefault(); clearTimeout(pqT);
-  const q=$('pq').value.trim(); if(!q) return;
-  if(looksLikeCode(q)) showCode(q);
-  else { const r=searchItems(q,1); if(r.length) showItem(r[0][0]); }
-});
-function showCode(code){
-  const it = lookupCode(code);
-  if(it) showItem(it[0], code); else { P.mode='notfound'; P.code=code; P.id=null; P.edit=false; P.linkQ=''; renderPrices(); }
-  if(FINE){ $('pq').value=code; $('pq').select(); }
-}
-function showItem(id, code){ P.mode='item'; P.id=id; P.code=code||null; P.edit=false; renderPrices(); if(FINE) $('pq').select(); window.scrollTo({top:0,behavior:'smooth'}); }
-
-function priceHTML(it){
-  const sb=it[I.sb], ss=it[I.ss], admin=S.me&&S.me.role==='admin';
-  let h='';
-  if(sb==null && ss==null) h+=`<div class="noprice">ما محدد سعر لهذي المادة بعد</div>`;
-  else {
-    h+=`<div class="prices"><div class="price"><span>سعر البيع${ss!=null&&ss!==sb?' – علبة':''}</span><b>${fmtP(sb)}</b><small>د.ع</small></div>`;
-    if(ss!=null && ss!==sb) h+=`<div class="price"><span>سعر البيع – شريط</span><b>${fmtP(ss)}</b><small>د.ع</small></div>`;
-    h+=`</div>`;
-  }
-  if(admin && (it[I.bb]!=null || it[I.bs]!=null)){
-    const m = it[I.bb] && sb ? Math.round((sb-it[I.bb])/it[I.bb]*100) : null;
-    h+=`<div class="prices"><div class="price buy"><span>سعر الشراء – علبة (يشوفه المدير بس)</span><b>${fmtP(it[I.bb])}</b><small>د.ع</small></div>
-        ${m!==null?`<div class="price buy"><span>الربح</span><b style="color:${m<0?'var(--danger)':'var(--accent)'}">${m}%</b></div>`:''}</div>`;
-  }
-  return h;
-}
-function editHTML(it){
-  const admin=S.me.role==='admin', v=x=>x==null?'':x;
-  return `<form class="panel" id="editForm" style="padding:12px">
-    ${admin?`<label>اسم المادة <input type="text" id="eName" value="${esc(it[I.name])}" dir="ltr"></label>
-             <label>الاسم العلمي <input type="text" id="eSci" value="${esc(it[I.sci])}" dir="ltr"></label>`:''}
-    <div class="row">
-      <label>سعر البيع – علبة <input type="text" id="eSb" inputmode="decimal" value="${v(it[I.sb])}" dir="ltr"></label>
-      <label>سعر البيع – شريط <span class="hint">(اختياري)</span><input type="text" id="eSs" inputmode="decimal" value="${v(it[I.ss])}" dir="ltr"></label>
-    </div>
-    ${admin?`<div class="row">
-      <label>سعر الشراء – علبة <input type="text" id="eBb" inputmode="decimal" value="${v(it[I.bb])}" dir="ltr"></label>
-      <label>سعر الشراء – شريط <input type="text" id="eBs" inputmode="decimal" value="${v(it[I.bs])}" dir="ltr"></label></div>`:''}
-    <div class="pactions"><button class="btn" id="eSave">حفظ</button><button class="btn ghost" type="button" data-p="cancel">إلغاء</button></div>
-  </form>`;
-}
-function altsHTML(it){
-  if(!it._s) return '';
-  const alts = CAT.items.filter(x=>x._s===it._s && x[0]!==it[0]).sort((a,b)=>(a[I.sb]==null)-(b[I.sb]==null) || (a[I.sb]||0)-(b[I.sb]||0)).slice(0,8);
-  if(!alts.length) return '';
-  return `<div class="alts"><h4>بدائل بنفس المادة الفعالة (${esc(it[I.sci])})</h4>${alts.map(rowHTML).join('')}</div>`;
-}
-function rowHTML(it){
-  return `<button type="button" class="prow" data-open="${esc(it[0])}"><span class="l"><div>${esc(it[I.name])}</div>${it[I.sci]?`<span class="hint">${esc(it[I.sci])}</span>`:''}</span>
-    <span class="r ${it[I.sb]==null?'none':''}">${it[I.sb]==null?'بلا سعر':fmtP(it[I.sb])}</span></button>`;
-}
-function renderPrices(fromSync){
-  if(!$('pResult')) return;
-  const q=$('pq').value.trim();
-  if(P.mode==='item'){
-    const it=CAT.byId.get(P.id); if(!it){ P.mode=null; return renderPrices(); }
-    if(fromSync && P.edit) return;               // لا نخرب فورم التعديل
-    const meta=[];
-    if(it[I.ut]) meta.push(`آخر تعديل: ${esc(it[I.ub]||'—')} · ${fD(it[I.ut])}`);
-    $('pResult').innerHTML = `<div class="pcard">
-      <div><div class="pname">${esc(it[I.name])}</div>${it[I.sci]?`<div class="psci">${esc(it[I.sci])}</div>`:''}</div>
-      ${P.edit ? editHTML(it) : priceHTML(it)}
-      ${P.edit?'':`<div class="pactions"><button class="btn ${it[I.sb]==null?'':'ghost'} small" type="button" data-p="edit">${it[I.sb]==null?'حدد السعر':'تعديل السعر'}</button></div>`}
-      <div class="pmeta">${meta.join('')}${codesOf(it).length?`<span class="codes">${codesOf(it).map(esc).join(' · ')}</span>`:'<span>بلا باركود</span>'}</div>
-      ${P.edit?'':altsHTML(it)}
-    </div>`;
-    $('pList').innerHTML='';
-    if(P.edit){ const f=$('eSb'); f.focus(); f.select(); }
-    return;
-  }
-  if(P.mode==='notfound'){
-    const res = P.linkQ ? searchItems(P.linkQ, 12) : [];
-    $('pResult').innerHTML = `<div class="pcard">
-      <div class="noprice">ما لكَيت هذا الباركود بالقائمة: <b dir="ltr">${esc(P.code)}</b></div>
-      <div class="hint">إذا المادة موجودة بالقائمة بس بباركود ثاني، ابحث عنها واربطها. من المرة الجاية تنلكَى بالمسح مباشرة.</div>
-      <input type="search" id="linkQ" placeholder="ابحث باسم المادة حتى تربطها" value="${esc(P.linkQ)}" dir="auto">
-      <div class="plist">${res.map(it=>`<button type="button" class="prow" data-link="${esc(it[0])}"><span class="l"><div>${esc(it[I.name])}</div>${it[I.sci]?`<span class="hint">${esc(it[I.sci])}</span>`:''}</span><span class="r">ربط</span></button>`).join('')}
-        ${P.linkQ && !res.length?'<div class="hint">ما لكَيت مادة بهذا الاسم.</div>':''}</div>
-      <details ${P.linkQ && !res.length?'open':''}><summary class="linkbtn" style="text-decoration:none">المادة ما موجودة أصلاً؟ أضفها كمادة جديدة</summary>
-        <form class="panel" id="newItemForm" style="padding:12px;margin-top:10px">
-          <label>اسم المادة <input type="text" id="nName" dir="ltr" value="${esc(P.linkQ)}"></label>
-          <label>الاسم العلمي <span class="hint">(اختياري)</span><input type="text" id="nSci" dir="ltr"></label>
-          <div class="row"><label>سعر البيع – علبة <input type="text" id="nSb" inputmode="decimal" dir="ltr"></label>
-            <label>سعر البيع – شريط <span class="hint">(اختياري)</span><input type="text" id="nSs" inputmode="decimal" dir="ltr"></label></div>
-          <button class="btn" id="nSave">إضافة المادة مع الباركود</button>
-        </form></details>
-    </div>`;
-    $('pList').innerHTML='';
-    const lq=$('linkQ'); lq.oninput = () => { clearTimeout(lq.t); lq.t=setTimeout(()=>{ P.linkQ=lq.value; const pos=lq.selectionStart; renderPrices(); const n=$('linkQ'); n.focus(); n.setSelectionRange(pos,pos); },150); };
-    return;
-  }
-  $('pResult').innerHTML='';
-  if(!q){ $('pList').innerHTML = CAT.items.length ? '' : (CAT.syncing ? '' : `<div class="empty-state"><b>قائمة الأدوية فارغة</b>المدير يستورد ملف الأدوية من الإعدادات ← قائمة الأدوية.</div>`); return; }
-  const res = searchItems(q, 30);
-  const exact = looksLikeCode(q) ? lookupCode(q) : null;
-  $('pList').innerHTML = `<div class="plist">${exact?rowHTML(exact):''}${res.filter(x=>x!==exact).map(rowHTML).join('')}</div>` +
-    (!res.length && !exact ? `<div class="empty-state" style="margin-top:10px"><b>ما لكَيت نتائج</b>${looksLikeCode(q)?'اضغط Enter حتى تربط هذا الباركود بمادة أو تضيفها.':'جرّب جزء من الاسم، أو الاسم العلمي.'}</div>` : '');
-}
-$('view-prices').addEventListener('click', async e => {
-  const t=e.target.closest('[data-open],[data-link],[data-p]'); if(!t) return;
-  if(t.dataset.open){ $('pq').value=''; return showItem(t.dataset.open); }
-  if(t.dataset.p==='edit'){ P.edit=true; return renderPrices(); }
-  if(t.dataset.p==='cancel'){ P.edit=false; return renderPrices(); }
-  if(t.dataset.link){
-    t.disabled=true;
-    try{ const it=await call('linkBarcode', S.token, t.dataset.link, P.code); catPut([it]); catSave(); toast('انربط الباركود ✓'); showItem(it[0], P.code); }
-    catch(err){ t.disabled=false; fail(err); }
-  }
-});
-$('view-prices').addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn=e.target.querySelector('button.btn:not(.ghost)'); if(btn) btn.disabled=true;
-  try{
-    let it;
-    if(e.target.id==='editForm'){
-      const patch={ sellBox:$('eSb').value, sellStrip:$('eSs').value };
-      if($('eName')){ patch.name=$('eName').value; patch.sci=$('eSci').value; patch.buyBox=$('eBb').value; patch.buyStrip=$('eBs').value; }
-      it = await call('updateItem', S.token, P.id, patch);
-      toast('انحفظ السعر ✓');
-    } else if(e.target.id==='newItemForm'){
-      it = await call('addItem', S.token, { name:$('nName').value, sci:$('nSci').value, sellBox:$('nSb').value, sellStrip:$('nSs').value, barcode:P.code });
-      toast('انضافت المادة ✓');
-    } else return;
-    catPut([it]); catSave(); catInfo(); showItem(it[0]);
-  }catch(err){ fail(err); if(btn) btn.disabled=false; }
-});
-
-/* ---------- المسح بالكاميرا ---------- */
-const WEB = 'https:' + '/' + '/';   // بدون شرطتين متتاليتين: خادم Google يمسح كل شي بعدهن بالسطر
-const QR_LIBS = [WEB+'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js', WEB+'unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'];
-const libCache={};
-function loadLib(urls, globalName){
-  if(window[globalName]) return Promise.resolve();
-  const key=urls[0]; if(libCache[key]) return libCache[key];
-  libCache[key] = urls.reduce((p,u)=>p.catch(()=>new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=u; s.onload=()=>window[globalName]?res():rej(); s.onerror=()=>{ s.remove(); rej(); }; document.head.appendChild(s); })), Promise.reject())
-    .catch(()=>{ delete libCache[key]; throw new Error('ما كدرت أحمّل أداة المسح، تأكد من الإنترنت'); });
-  return libCache[key];
-}
-let scanner=null, scanCb=null;
-async function openScanner(cb){
-  scanCb=cb; $('scanModal').hidden=false; $('scanMsg').textContent='جاري فتح الكاميرا…';
-  try{
-    await loadLib(QR_LIBS,'Html5Qrcode');
-    const F=Html5QrcodeSupportedFormats;
-    scanner = new Html5Qrcode('reader', { verbose:false, formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF,F.CODABAR,F.QR_CODE],
-      experimentalFeatures:{ useBarCodeDetectorIfSupported:true } });
-    await scanner.start({ facingMode:'environment' }, { fps:12, qrbox:(w,h)=>({ width:Math.min(300,w*0.85), height:Math.min(150,h*0.6) }) }, txt => gotScan(txt), ()=>{});
-    $('scanMsg').textContent='وجّه الكاميرا على الباركود';
-  }catch(err){
-    $('scanMsg').textContent = (err && err.message && err.message.includes('أداة')) ? err.message : 'ما كدرت أفتح الكاميرا المباشرة هنا. اضغط "صوّر الباركود" تحت.';
-  }
-}
-async function closeScanner(){
-  $('scanModal').hidden=true;
-  if(scanner){ try{ if(scanner.isScanning) await scanner.stop(); scanner.clear(); }catch(e){} scanner=null; }
-}
-async function gotScan(txt){
-  const cb=scanCb; scanCb=null; await closeScanner();
-  if(cb && txt) cb(String(txt).trim());
-}
-$('scanClose').onclick = () => { scanCb=null; closeScanner(); };
-$('scanModal').onclick = e => { if(e.target.id==='scanModal'){ scanCb=null; closeScanner(); } };
-$('scanFile').onchange = async e => {
-  const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  $('scanMsg').textContent='جاري قراءة الصورة…';
-  try{
-    await loadLib(QR_LIBS,'Html5Qrcode');
-    if(scanner && scanner.isScanning){ try{ await scanner.stop(); }catch(_){} }
-    if(!scanner){ const F=Html5QrcodeSupportedFormats; scanner=new Html5Qrcode('reader',{ verbose:false, formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF,F.CODABAR,F.QR_CODE] }); }
-    const txt = await scanner.scanFile(f, false);
-    gotScan(txt);
-  }catch(err){ $('scanMsg').textContent='ما انقرا الباركود. قرّب الكاميرا، خلي الباركود بالنص، وتأكد الإضاءة زينة.'; }
-};
-$('scanBtn').onclick = () => openScanner(code => { $('pq').value=code; showCode(code); });
-$('addScan').onclick = () => openScanner(async code => {
-  if(!CAT.loaded) await catSync();
-  const it=lookupCode(code);
-  if(it){ $('itemName').value=it[I.name]; toast('انكتب اسم الايتم من الباركود ✓'); }
-  else toast('هذا الباركود مو موجود بقائمة الأدوية، اكتب الاسم يدوياً');
-});
-
-/* ---------- استيراد Excel (المدير) ---------- */
-const XLSX_LIBS=[WEB+'cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', WEB+'cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
-function pickCols(head){
-  const h=head.map(x=>norm(x));
-  const find=(...preds)=>h.findIndex(x=>x && preds.every(p=>p.test(x)));
-  const c={
-    name: find(/اسم الماده|الاسم التجاري|^name$|item name|trade name|^المنتج$|^الصنف$/),
-    barcode: find(/باركود|barcode/),
-    sci: find(/الاسم العلمي|scientific|generic/),
-    sb: find(/بيع|sell/, /علبه|box/), ss: find(/بيع|sell/, /شريط|strip/),
-    bb: find(/شراء|buy|cost/, /علبه|box/), bs: find(/شراء|buy|cost/, /شريط|strip/)
-  };
-  if(c.sb<0) c.sb=find(/سعر البيع|sell|^السعر$|^price$/);
-  if(c.bb<0) c.bb=find(/سعر الشراء|buy price|cost/);
-  return c;
-}
-$('impBtn').onclick = async () => {
-  const f=$('impFile').files[0], msg=$('impMsg');
-  if(!f){ toast('اختار ملف Excel أول'); return; }
-  $('impBtn').disabled=true; msg.innerHTML='<div class="note">جاري قراءة الملف…</div>';
-  try{
-    await loadLib(XLSX_LIBS,'XLSX');
-    const wb=XLSX.read(await f.arrayBuffer(), {type:'array'});
-    const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:null});
-    let hi=all.findIndex(r=>r && pickCols(r).name>=0);
-    if(hi<0) throw new Error('ما لكَيت عمود "اسم المادة" بالملف');
-    const c=pickCols(all[hi]);
-    const g=(r,i)=> i<0 ? null : (r[i]===undefined ? null : r[i]);
-    const rows=all.slice(hi+1).filter(r=>r && g(r,c.name)!=null && String(g(r,c.name)).trim())
-      .map(r=>[String(g(r,c.name)).trim(), g(r,c.barcode)==null?'':String(g(r,c.barcode)).trim(), g(r,c.sci)==null?'':String(g(r,c.sci)).trim(), g(r,c.sb), g(r,c.ss), g(r,c.bb), g(r,c.bs)]);
-    if(!rows.length) throw new Error('الملف ما بيه مواد');
-    const tot={added:0,updated:0,same:0,skipped:0};
-    const CH=1000;
-    for(let i=0;i<rows.length;i+=CH){
-      const pct=Math.round(i/rows.length*100);
-      msg.innerHTML=`<div class="note">جاري الاستيراد… ${i.toLocaleString('en-US')} / ${rows.length.toLocaleString('en-US')}</div><div class="bar"><i style="width:${pct}%"></i></div>`;
-      const r=await call('importItems', S.token, rows.slice(i,i+CH), {prices:$('impPrices').checked});
-      ['added','updated','same','skipped'].forEach(k=>tot[k]+=r[k]);
-    }
-    msg.innerHTML=`<div class="note ok">تم الاستيراد ✓ مواد جديدة: ${tot.added.toLocaleString('en-US')} · تحدّثت: ${tot.updated.toLocaleString('en-US')} · ما تغيّرت: ${tot.same.toLocaleString('en-US')}</div>`;
-    $('impFile').value='';
-    await catSync(true);
-  }catch(err){ msg.innerHTML=`<div class="note err">${esc(err.message||'صار خطأ بالاستيراد')}</div>`; }
-  finally{ $('impBtn').disabled=false; }
-};
-
 /* ---------- زر العين لإظهار كلمة السر ---------- */
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.4 3.4M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
@@ -1559,6 +1204,8 @@ document.querySelectorAll('input[type=password]').forEach(inp => {
 });
 
 /* ---------- boot ---------- */
+/* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
+try{ Object.keys(localStorage).filter(k=>k.startsWith('rt-cat-')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
 store.set('rt-rep', null);
 S.token = store.get('rt-token');
 if(S.token) enter(); else $('loginView').hidden=false;
