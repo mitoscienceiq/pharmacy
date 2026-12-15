@@ -109,7 +109,7 @@ h3{font-family:var(--f-display);font-size:1rem;margin:0}
 .credit{text-align:center;color:var(--muted);font-size:.78rem;letter-spacing:.04em;margin:14px 0 0}
 .credit b{color:var(--accent);font-weight:600}
 nav.tabs button.gear{flex:0 0 42px;padding:8px 0}
-@media (max-width:440px){nav.tabs{gap:3px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.76rem;padding:7px 5px;gap:3px}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
+@media (max-width:440px){nav.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.72rem;padding:7px 3px;gap:2px;letter-spacing:-.01em}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
 .rx-item{grid-template-columns:auto 64px 1fr}
 .rx-item.posted{border-color:var(--accent);background:var(--accent-soft)}
 .rx-tick{display:grid;place-items:center;gap:2px;font-size:.7rem;color:var(--muted);cursor:pointer}
@@ -132,6 +132,7 @@ details.stmt>.panel{border-top:0;border-radius:0 0 var(--r) var(--r)}
 .cmp-g{margin-top:14px}
 .cmp-g h3{font-size:.95rem;margin:0 0 6px;display:flex;gap:6px;align-items:center}
 .cmp-g table{min-width:0}
+.pdf-tile{width:100%;height:100%;display:grid;place-content:center;text-align:center;font-weight:700;color:var(--danger);background:var(--danger-soft)}.pdf-tile small{display:block;font-weight:400;font-size:.65rem;color:var(--muted)}
 .cmp-g.bad h3{color:var(--danger)}.cmp-g.warn h3{color:var(--pending)}.cmp-g.ok h3{color:var(--accent)}
 nav.tabs button.gear svg{width:18px;height:18px}
 .search-row{display:flex;gap:8px;align-items:stretch;min-width:0}
@@ -198,9 +199,9 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div class="who" id="who"></div>
   </header>
   <nav class="tabs">
-    <button data-view="add" class="on">مردود</button>
-    <button data-view="pending">التسليم <span class="count" id="pendingCount">0</span></button>
-    <button data-view="report">الكشوفات</button>
+    <button data-view="add" class="on">المردود</button>
+    <button data-view="pending">تسليم المردود <span class="count" id="pendingCount">0</span></button>
+    <button data-view="report">كشف المردود</button>
     <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
     <button data-view="inv">القوائم</button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -231,7 +232,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <div id="aiHint" class="note" hidden style="margin:0"></div>
       <label>المذخر <select id="supplier"></select></label>
       <div class="row">
-        <label>اسم الايتم <span class="hint">(اختياري إذا واضح بالصورة)</span>
+        <label>اسم الايتم
           <span class="search-row"><input type="text" id="itemName" dir="auto"><button class="btn ghost icon-btn" id="addScan" type="button" aria-label="اسم الايتم من الباركود" title="من الباركود"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></span></label>
         <label style="flex:0 1 110px">العدد <input type="number" id="qty" min="1" inputmode="numeric" placeholder="1"></label>
       </div>
@@ -259,6 +260,34 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   </section>
 
   <section id="view-report" hidden>
+    <details class="stmt" id="rsBox" style="margin:0 0 14px">
+      <summary>📑 مطابقة ويا كشف مردود المذخر</summary>
+      <div class="panel">
+        <div class="hint">صوّر كشف المردود اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يطابقه ويا المردودات المسجلة. الكشف ما ينحفظ.</div>
+        <label>المذخر <select id="rsSupplier"></select></label>
+        <div class="photo-drop" style="cursor:default">
+          <div class="ph"><b>📑 صفحات الكشف <span id="rsPgCount"></span></b><div class="src-btns"><button type="button" id="rsCam">📷 تصوير صفحة</button><button type="button" id="rsGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
+          <div class="inv-pages" id="rsPages"></div>
+        </div>
+        <input type="file" id="rsInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="rsGallery" accept="image/*,application/pdf,.pdf" multiple hidden>
+        <button class="btn" id="rsRead" type="button" disabled>قراءة الكشف والمطابقة</button>
+        <div id="rsHint" hidden></div>
+        <div id="rsOut" hidden>
+          <div class="row" style="margin-top:12px">
+            <label>فترة الكشف من <input type="date" id="rsFrom"></label>
+            <label>إلى <input type="date" id="rsTo"></label>
+          </div>
+          <div class="stats" id="rsStats"></div>
+          <div class="row">
+            <button class="btn small" id="rsMark" type="button" style="flex:0 0 auto"></button>
+            <button class="btn ghost small" id="rsPdf" type="button" style="flex:0 0 auto">📄 ملف الملاحظات (PDF)</button>
+            <button class="btn ghost small" id="rsCsv" type="button" style="flex:0 0 auto">Excel</button>
+          </div>
+          <div id="rsResult"></div>
+        </div>
+      </div>
+    </details>
     <div class="panel" style="margin-bottom:14px">
       <div class="row">
         <label>المذخر <select id="rSupplier"></select></label>
@@ -331,14 +360,14 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <details class="stmt" id="stmtBox">
       <summary>📑 مطابقة ويا كشف المذخر</summary>
       <div class="panel">
-        <div class="hint">صوّر كشف الحساب اللي دزه المذخر (كل الصفحات)، والنظام يقارنه ويا القوائم المدخلة. صور الكشف ما تنحفظ.</div>
+        <div class="hint">صوّر كشف الحساب اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يقارنه ويا القوائم المدخلة. الكشف ما ينحفظ.</div>
         <label>المذخر <select id="sSupplier"></select></label>
         <div class="photo-drop" style="cursor:default">
-          <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">🖼️ من الهاتف</button></div></div>
+          <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
           <div class="inv-pages" id="sPages"></div>
         </div>
         <input type="file" id="sInput" accept="image/*" capture="environment" hidden>
-        <input type="file" id="sGallery" accept="image/*" multiple hidden>
+        <input type="file" id="sGallery" accept="image/*,application/pdf,.pdf" multiple hidden>
         <button class="btn" id="sRead" type="button" disabled>قراءة الكشف والمقارنة</button>
         <div id="sHint" hidden></div>
         <div id="sOut" hidden>
@@ -349,6 +378,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
           <div class="stats" id="sStats"></div>
           <div class="row">
             <button class="btn small" id="sMark" type="button" style="flex:0 0 auto"></button>
+            <button class="btn ghost small" id="sPdf" type="button" style="flex:0 0 auto">📄 ملف الملاحظات (PDF)</button>
+            <button class="btn ghost small" id="sCsv" type="button" style="flex:0 0 auto">Excel</button>
             <button class="btn ghost small" id="sCopy" type="button" style="flex:0 0 auto">نسخ الفروقات (واتساب)</button>
           </div>
           <textarea id="sCopyFallback" hidden readonly style="min-height:150px"></textarea>
@@ -472,7 +503,7 @@ $('loginForm').addEventListener('submit', async e => {
   catch(err){ $('lErr').textContent=err.message; $('lErr').hidden=false; }
   finally{ $('lBtn').disabled=false; }
 });
-function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); $('appView').hidden=true; $('loginView').hidden=false; }
+function logoutLocal(){ document.querySelectorAll('.pw input').forEach(i=>{ i.type='password'; i.nextSibling.innerHTML=EYE; }); S.token=null; store.set('rt-token',null); catReset(); S.rx=[]; rxClearPhoto(); $('rxCount').hidden=true; S.inv=[]; invReset(); stmtReset(); rsReset(); $('appView').hidden=true; $('loginView').hidden=false; }
 $('logoutBtn').addEventListener('click', async ()=>{ try{ await call('logout', S.token) }catch(e){} logoutLocal(); });
 
 async function enter(){
@@ -567,6 +598,7 @@ function renderSuppliers(){
   const a=$('supplier').value, b=$('rSupplier').value;
   $('supplier').innerHTML = `<option value="">— اختر المذخر —</option>${o}`;
   $('rSupplier').innerHTML = `<option value="">كل المذاخر</option>${o}`;
+  { const c=$('rsSupplier').value; $('rsSupplier').innerHTML=`<option value="">— اختر المذخر —</option>${o}`; $('rsSupplier').value=S.suppliers.includes(c)?c:''; }
   const last = store.get('rt-supp');
   $('supplier').value = S.suppliers.includes(a) ? a : (S.suppliers.includes(last) ? last : '');
   if(S.suppliers.includes(b)) $('rSupplier').value=b;
@@ -583,7 +615,7 @@ $('addForm').addEventListener('submit', async e => {
   e.preventDefault();
   const sup=$('supplier').value;
   if(!sup) return toast('اختر المذخر أولاً');
-  if(!S.photoData && !$('itemName').value.trim()) return toast('صوّر الايتم أو اكتب اسمه');
+  if(!$('itemName').value.trim()){ toast(S.photoData?'اكتب اسم الايتم (ما انقرا من الصورة)':'اكتب اسم الايتم'); return $('itemName').focus(); }
   $('saveBtn').disabled=true; $('saveBtn').textContent='جاري الحفظ…';
   try{
     await call('addReturn', S.token, { supplier:sup, item:$('itemName').value, qty:$('qty').value, reason:$('reason').value, invoice:$('invoice').value, note:$('note').value, photo:S.photoData });
@@ -879,18 +911,27 @@ $('iCsv').onclick = () => {
 
 /* ---------- مطابقة كشف المذخر ---------- */
 S.sPages=[]; S.stmt=null;
+/* ملفات الكشف: صور (تنضغط) أو PDF (يرتفع كما هو). ما تنحفظ بالخادم */
+const isPdf = d => String(d).startsWith('data:application/pdf');
+const tilesHtml = (arr, pre) => arr.map((p,i)=>`<div class="inv-pg">${isPdf(p)?`<div class="pdf-tile">PDF<small>${Math.round(p.length*.75/1024)} KB</small></div>`:`<img src="${p}" data-${pre}="${i}" alt="">`}<b>${i+1}</b><button type="button" class="photo-x" data-${pre}x="${i}" aria-label="حذف">✕</button></div>`).join('');
+const readDataUrl = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
+async function addStmtFiles(arr, files, max){
+  for(const f of [...files]){
+    if(arr.length>=max){ toast(`أقصى عدد ${max} ملفات`); break; }
+    try{
+      if(f.type==='application/pdf' || /\.pdf$/i.test(f.name)){
+        if(f.size>15e6){ toast('ملف الـ PDF كبير (أكثر من 15MB)'); continue; }
+        const d=await readDataUrl(f); arr.push(d.replace(/^data:[^;]*;/,'data:application/pdf;'));
+      } else arr.push(await compress(f, 1600, .72, 900000));
+    }catch(e){ toast('تعذّر قراءة الملف'); }
+  }
+}
 function sPagesRender(){
-  $('sPages').innerHTML=S.sPages.map((p,i)=>`<div class="inv-pg"><img src="${p}" data-spg="${i}" alt=""><b>${i+1}</b><button type="button" class="photo-x" data-spgx="${i}" aria-label="حذف الصفحة">✕</button></div>`).join('');
+  $('sPages').innerHTML=tilesHtml(S.sPages,'spg');
   const n=S.sPages.length; $('sPgCount').textContent=n?`(${n})`:''; $('sRead').disabled=!n;
   $('sCam').textContent=n?'📷 تصوير صفحة ثانية':'📷 تصوير صفحة';
 }
-async function sAddFiles(files){
-  for(const f of [...files]){
-    if(S.sPages.length>=10){ toast('أقصى عدد 10 صفحات'); break; }
-    try{ S.sPages.push(await compress(f, 1600, .72, 900000)); }catch(e){ toast('تعذّر قراءة الصورة'); }
-  }
-  sPagesRender();
-}
+async function sAddFiles(files){ await addStmtFiles(S.sPages, files, 10); sPagesRender(); }
 $('sCam').onclick = () => $('sInput').click();
 $('sGalBtn').onclick = () => $('sGallery').click();
 $('sInput').onchange = async e => { await sAddFiles(e.target.files); e.target.value=''; };
@@ -963,6 +1004,49 @@ $('sMark').onclick = async () => {
   try{ const n=await call('setInvMatched', S.token, ids, true); toast(`تم تأشير ${n} قائمة مطابقة ✓`); await invLoad(); }catch(err){ fail(err); }
   finally{ $('sMark').disabled=false; }
 };
+/* ملف الملاحظات: صفحة للطباعة / الحفظ كـ PDF، بيها بس اللي يحتاج مراجعة، وعمود فارغ لملاحظات الموظف */
+function notesDoc(title, sub, summary, sections){
+  const e=esc, sec=sections.filter(x=>x.rows.length);
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>
+<style>body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;margin:18px;color:#111;font-size:13px}h1{font-size:18px;margin:0 0 4px}.sub{color:#555;margin:0 0 12px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.sum div{border:1px solid #ccc;border-radius:6px;padding:6px 10px}
+h2{font-size:14px;margin:18px 0 6px;padding:4px 8px;background:#f1f1f1;border-right:4px solid #b3261e}
+table{border-collapse:collapse;width:100%;page-break-inside:auto}tr{page-break-inside:avoid}th,td{border:1px solid #bbb;padding:5px 6px;text-align:right;vertical-align:top}th{background:#fafafa}
+td.n{width:22%}.ok{color:#0f6b55}.foot{margin-top:18px;color:#777;font-size:11px}.bar{margin:0 0 14px}.bar button{font:inherit;padding:8px 14px}
+@media print{.bar{display:none}body{margin:8mm}}</style></head><body>
+<div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div>
+<h1>${e(title)}</h1><p class="sub">${e(sub)}</p>
+<div class="sum">${summary.map(x=>`<div>${e(x)}</div>`).join('')}</div>
+${sec.length?sec.map(x=>`<h2>${e(x.title)} (${x.rows.length})</h2><table><thead><tr>${x.head.map(h=>`<th>${e(h)}</th>`).join('')}<th>ملاحظة الموظف</th></tr></thead><tbody>${x.rows.map(r=>`<tr>${r.map(c=>`<td>${e(c)}</td>`).join('')}<td class="n"></td></tr>`).join('')}</tbody></table>`).join(''):'<p class="ok"><b>كل البنود متطابقة ✓ ماكو ملاحظات.</b></p>'}
+<p class="foot">أُنشئ ${new Date().toLocaleString('en-GB')} – ${e(S.me?S.me.displayName:'')}. الكشف الأصلي ما ينحفظ بالنظام.</p></body></html>`;
+}
+function openNotes(fileBase, html){
+  const w=window.open('', '_blank');
+  if(w){ w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },400); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})); a.download=fileBase+'.html';
+  document.body.appendChild(a); a.click(); a.remove(); toast('نزل الملف — افتحه واطبعه أو احفظه PDF');
+}
+function notesCsv(fileBase, sections){
+  const cell=v=>`"${String(v??'').replace(/"/g,'""')}"`, L=[];
+  sections.filter(x=>x.rows.length).forEach(x=>{ L.push([x.title].map(cell).join(',')); L.push(x.head.concat(['ملاحظة الموظف']).map(cell).join(',')); x.rows.forEach(r=>L.push(r.map(cell).join(','))); L.push(''); });
+  if(!L.length) L.push(cell('كل البنود متطابقة'));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download=fileBase+'.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function invNotes(){
+  const c=stmtCompare(); if(!c) return null; const cur=S.stmt.currency;
+  const per=`${$('sFrom').value?'من '+dmy($('sFrom').value):''}${$('sTo').value?' إلى '+dmy($('sTo').value):''}`;
+  return { base:`مطابقة-قوائم-${S.stmt.supplier}-${new Date().toISOString().slice(0,10)}`,
+    title:`مطابقة كشف القوائم – ${S.stmt.supplier}`, sub:per,
+    summary:[`مجموع الكشف: ${fmtAmt(c.stTotal,cur)}`,`مجموع القوائم الواصلة: ${fmtAmt(c.sysTotal,cur)}`,`الفرق: ${fmtAmt(c.stTotal-c.sysTotal,cur)}`,`متطابقة: ${c.ok.length}`],
+    sections:[
+      {title:'قوائم بالكشف وما واصلة لنا', head:['رقم القائمة','التاريخ','المبلغ'], rows:c.missing.map(x=>[x.invoiceNo,dmy(x.date),x.amount!=null?fmtAmt(x.amount,cur):'—'])},
+      {title:'قوائم واصلة لنا وما موجودة بالكشف', head:['رقم القائمة','التاريخ','المبلغ'], rows:c.extra.map(r=>[r.invoiceNo,dmy(r.date),fmtAmt(r.amount,r.currency)])},
+      {title:'مبالغ مختلفة', head:['رقم القائمة','بالكشف','عدنا','الفرق'], rows:c.diff.map(d=>[d.r.invoiceNo,d.s.amount!=null?fmtAmt(d.s.amount,cur):'—',fmtAmt(d.r.amount,d.r.currency),d.why||fmtAmt(d.s.amount-d.r.amount,cur)])}
+    ]};
+}
+$('sPdf').onclick = () => { const n=invNotes(); if(n) openNotes(n.base, notesDoc(n.title,n.sub,n.summary,n.sections)); };
+$('sCsv').onclick = () => { const n=invNotes(); if(n) notesCsv(n.base, n.sections); };
 $('sCopy').onclick = () => {
   const c=stmtCompare(); if(!c) return; const cur=S.stmt.currency;
   const L=[`مطابقة كشف ${S.stmt.supplier}${$('sFrom').value?` من ${dmy($('sFrom').value)}`:''}${$('sTo').value?` إلى ${dmy($('sTo').value)}`:''}`];
@@ -975,6 +1059,95 @@ $('sCopy').onclick = () => {
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ — الصقه بالواتساب'))
   .catch(()=>{ const f=$('sCopyFallback'); f.value=t; f.hidden=false; f.select(); toast('حدّد النص وانسخه'); });
 };
+
+/* ---------- مطابقة كشف مردود المذخر ---------- */
+S.rsPages=[]; S.rs=null;
+function rsPagesRender(){ $('rsPages').innerHTML=tilesHtml(S.rsPages,'rspg'); const n=S.rsPages.length; $('rsPgCount').textContent=n?`(${n})`:''; $('rsRead').disabled=!n; $('rsCam').textContent=n?'📷 تصوير صفحة ثانية':'📷 تصوير صفحة'; }
+$('rsCam').onclick = () => $('rsInput').click();
+$('rsGalBtn').onclick = () => $('rsGallery').click();
+['rsInput','rsGallery'].forEach(id=>$(id).onchange = async e => { await addStmtFiles(S.rsPages, e.target.files, 10); rsPagesRender(); e.target.value=''; });
+$('rsPages').onclick = e => {
+  const x=e.target.dataset.rspgx; if(x!=null){ S.rsPages.splice(+x,1); rsPagesRender(); return; }
+  const i=e.target.dataset.rspg; if(i!=null){ $('lightImg').src=S.rsPages[+i]; $('lightbox').hidden=false; }
+};
+function rsHint(cls,html){ const h=$('rsHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
+function rsReset(){ S.rsPages=[]; S.rs=null; rsPagesRender(); rsHint('',''); $('rsOut').hidden=true; }
+$('rsSupplier').onchange = () => { if(S.rs){ S.rs=null; $('rsOut').hidden=true; rsHint('',''); } };
+$('rsRead').onclick = async () => {
+  const sup=$('rsSupplier').value;
+  if(!sup){ toast('اختر المذخر أولاً'); return $('rsSupplier').focus(); }
+  const btn=$('rsRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف…';
+  rsHint('','جاري قراءة كشف المردود والمطابقة… (تاخذ ثواني)'); $('rsOut').hidden=true;
+  try{
+    const r=await call('analyzeReturnStatement', S.token, S.rsPages, sup);
+    if(!r.ok){ rsHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الملف واضح وجرّب مرة ثانية.'); return; }
+    if(!r.lines.length){ rsHint('err','ما لكيت مواد بالكشف. تأكد إنه كشف مردود وإن الملف واضح.'); return; }
+    await refresh();
+    const ds=r.lines.map(x=>x.date).filter(Boolean).sort();
+    S.rs={ supplier:sup, lines:r.lines };
+    /* بداية الفترة فارغة: كل مردود مسلّم وما منزّل يطلع، حتى لو انسلّم قبل تاريخ الكشف */
+    $('rsFrom').value=r.from||''; $('rsTo').value=r.to||ds[ds.length-1]||'';
+    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    $('rsOut').hidden=false; rsRender();
+  }catch(err){ rsHint('err', esc(err.message||'صار خطأ')); }
+  finally{ btn.textContent='قراءة الكشف والمطابقة'; btn.disabled=!S.rsPages.length; }
+};
+['rsFrom','rsTo'].forEach(id=>$(id).onchange=rsRender);
+function rsCompare(){
+  const st=S.rs; if(!st) return null;
+  const from=$('rsFrom').value, to=$('rsTo').value, byId={};
+  S.items.forEach(i=>byId[i.id]=i);
+  const ok=[], check=[], missing=[], used=new Set();
+  st.lines.forEach(x=>{
+    const m=x.matchId&&byId[x.matchId];
+    if(!m){ missing.push(x); return; }
+    used.add(m.id);
+    const why=[];
+    if(!x.sure) why.push('الاسم مو متأكد منه');
+    if(x.qty==null) why.push('العدد ما انقرا من الكشف');
+    else if(x.qty!==(+m.qty||1)) why.push(`العدد: بالكشف ${x.qty}، عدنا ${m.qty}`);
+    if(m.status!=='delivered') why.push('عدنا ما مؤشر تسليمه');
+    (why.length?check:ok).push({s:x,r:m,why:why.join('، ')});
+  });
+  const day=ms=>ms?new Date(ms).toISOString().slice(0,10):'';
+  const notIn=S.items.filter(i=>i.supplier===st.supplier && i.status==='delivered' && !i.credited && !used.has(i.id)
+    && (!from||day(i.deliveredAt)>=from) && (!to||day(i.deliveredAt)<=to));
+  return { ok, check, missing, notIn };
+}
+function rsRender(){
+  if(!S.rs || $('rsOut').hidden || S.view!=='report') return;
+  const c=rsCompare(), toMark=c.ok.filter(x=>!x.r.credited);
+  $('rsStats').innerHTML=`<div class="stat"><b>${S.rs.lines.length}</b><span>مادة بالكشف</span></div>
+    <div class="stat"><b style="color:var(--accent)">${c.ok.length}</b><span>متطابقة</span></div>
+    <div class="stat"><b style="color:var(--danger)">${c.check.length+c.missing.length+c.notIn.length}</b><span>تحتاج مراجعة</span></div>`;
+  $('rsMark').hidden=!toMark.length; $('rsMark').textContent=`تأشير المتطابقة منزّلة من الحساب (${toMark.length})`;
+  const tbl=(head,rows)=>`<div class="tablewrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const grp=(cls,title,n,body)=>`<div class="cmp-g ${cls}"><h3>${title} <span class="count">${n}</span></h3>${n?body:'<div class="hint">لا يوجد ✓</div>'}</div>`;
+  $('rsResult').innerHTML=
+    grp('bad','مسلّمة للمذخر وما منزّلة بالكشف', c.notIn.length, tbl(['المادة','العدد','تاريخ التسليم'], c.notIn.map(i=>`<tr><td>${esc(i.item)}</td><td>${i.qty}</td><td>${fD(i.deliveredAt)}</td></tr>`)))+
+    grp('bad','بالكشف وما مسجلة عدنا', c.missing.length, tbl(['المادة بالكشف','العدد','التاريخ'], c.missing.map(x=>`<tr><td dir="auto">${esc(x.item)}</td><td>${x.qty??'—'}</td><td>${dmy(x.date)}</td></tr>`)))+
+    grp('warn','تحتاج تأكد', c.check.length, tbl(['بالكشف','عدنا','الملاحظة'], c.check.map(d=>`<tr><td dir="auto">${esc(d.s.item)} × ${d.s.qty??'—'}</td><td>${esc(d.r.item)} × ${d.r.qty}</td><td>${esc(d.why)}</td></tr>`)))+
+    grp('ok','متطابقة', c.ok.length, tbl(['بالكشف','عدنا',''], c.ok.map(d=>`<tr><td dir="auto">${esc(d.s.item)} × ${d.s.qty}</td><td>${esc(d.r.item)} × ${d.r.qty}</td><td>${d.r.credited?'✓ منزّل':''}</td></tr>`)));
+}
+$('rsMark').onclick = async () => {
+  const ids=rsCompare().ok.filter(x=>!x.r.credited).map(x=>x.r.id); if(!ids.length) return;
+  $('rsMark').disabled=true;
+  try{ await call('setCredited', S.token, ids, true); toast(`تم تأشير ${ids.length} مردود منزّل من الحساب ✓`); await refresh(); }catch(err){ fail(err); }
+  finally{ $('rsMark').disabled=false; }
+};
+function rsNotes(){
+  const c=rsCompare(); if(!c) return null;
+  return { base:`مطابقة-مردود-${S.rs.supplier}-${new Date().toISOString().slice(0,10)}`,
+    title:`مطابقة كشف المردود – ${S.rs.supplier}`, sub:`${$('rsFrom').value?'من '+dmy($('rsFrom').value):''}${$('rsTo').value?' إلى '+dmy($('rsTo').value):''}`,
+    summary:[`مواد بالكشف: ${S.rs.lines.length}`,`متطابقة: ${c.ok.length}`,`تحتاج مراجعة: ${c.check.length+c.missing.length+c.notIn.length}`],
+    sections:[
+      {title:'مسلّمة للمذخر وما منزّلة بالكشف', head:['المادة','العدد','تاريخ التسليم','سلّمه'], rows:c.notIn.map(i=>[i.item,i.qty,fD(i.deliveredAt),i.deliveredBy||''])},
+      {title:'بالكشف وما مسجلة عدنا', head:['المادة بالكشف','العدد','التاريخ','رقم المستند'], rows:c.missing.map(x=>[x.item,x.qty??'—',dmy(x.date),x.ref||''])},
+      {title:'تحتاج تأكد', head:['بالكشف','عدنا','الملاحظة'], rows:c.check.map(d=>[`${d.s.item} × ${d.s.qty??'—'}`,`${d.r.item} × ${d.r.qty}`,d.why])}
+    ]};
+}
+$('rsPdf').onclick = () => { const n=rsNotes(); if(n) openNotes(n.base, notesDoc(n.title,n.sub,n.summary,n.sections)); };
+$('rsCsv').onclick = () => { const n=rsNotes(); if(n) notesCsv(n.base, n.sections); };
 
 /* ---------- report ---------- */
 const dBy = r => r.deliveredBy || r.repName || '';
@@ -1059,7 +1232,7 @@ $('userList').onclick = async e => {
 };
 $('cpBtn').onclick = async () => { try{ await call('changePassword', S.token, $('cpOld').value, $('cpNew').value); $('cpOld').value=$('cpNew').value=''; toast('تم تغيير كلمة السر'); }catch(e){ fail(e); } };
 
-function render(){ renderPending(); renderReport(); }
+function render(){ renderPending(); renderReport(); rsRender(); }
 
 /* =====================================================================
  *  قائمة الأدوية والأسعار
