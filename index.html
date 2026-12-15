@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-15.3">
+<meta name="app-build" content="2026-12-15.4">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -59,6 +59,10 @@ textarea{resize:vertical;min-height:60px}
 .photo-x{position:absolute;top:8px;left:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgb(0 0 0 / .65);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
 .photo-x[hidden]{display:none}
 .photo-drop .ph{color:var(--muted)}
+.pc-hint{display:none;font-size:.78rem;color:var(--muted);margin-top:6px}
+.pc-hint kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.pc-hint{display:block}}
+.photo-drop.drop-on{border-color:var(--accent);background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-6px}
 .src-btns{display:flex;gap:8px;justify-content:center;margin:10px 0 6px;flex-wrap:wrap}
 .src-btns button{border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:500;padding:9px 14px;border-radius:999px;cursor:pointer}
 .src-btns button:first-child{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.photo-drop .ph b{display:block;color:var(--fg);font-family:var(--f-display)}
@@ -211,7 +215,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   <section id="view-add" hidden>
     <form class="panel" id="addForm">
       <div class="photo-drop" id="photoDrop" tabindex="0">
-        <div class="ph" id="photoPh"><b>📷 صورة الايتم</b><div class="src-btns"><button type="button" id="photoCam">📷 الكاميرا</button><button type="button" id="photoGalBtn">🖼️ من الهاتف</button></div><span class="hint">خلي الاسم والعدد واضحين</span></div>
+        <div class="ph" id="photoPh"><b>📷 صورة الايتم</b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="photoCam">📷 الكاميرا</button><button type="button" id="photoGalBtn">🖼️ من الهاتف</button></div><span class="hint">خلي الاسم والعدد واضحين</span></div>
         <img id="photoPreview" alt="" hidden>
         <button type="button" class="photo-x" id="photoClear" aria-label="إلغاء الصورة" title="إلغاء الصورة" hidden>✕</button>
       </div>
@@ -253,8 +257,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <div class="panel">
         <div class="hint">صوّر كشف المردود اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يطابقه ويا المردودات المسجلة. الكشف ما ينحفظ.</div>
         <label>المذخر <select id="rsSupplier"></select></label>
-        <div class="photo-drop" style="cursor:default">
-          <div class="ph"><b>📑 صفحات الكشف <span id="rsPgCount"></span></b><div class="src-btns"><button type="button" id="rsCam">📷 تصوير صفحة</button><button type="button" id="rsGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
+        <div class="photo-drop" id="rsDrop" style="cursor:default">
+          <div class="ph"><b>📑 صفحات الكشف <span id="rsPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="rsCam">📷 تصوير صفحة</button><button type="button" id="rsGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
           <div class="inv-pages" id="rsPages"></div>
         </div>
         <input type="file" id="rsInput" accept="image/*" capture="environment" hidden>
@@ -302,7 +306,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <form class="panel" id="rxForm">
       <div class="hint">وصفات المخدرات والمؤثرات العقلية. اسمك والتاريخ يتسجلون تلقائياً.</div>
       <div class="photo-drop" id="rxDrop" tabindex="0">
-        <div class="ph" id="rxPh"><b>📷 صورة الوصفة</b><div class="src-btns"><button type="button" id="rxCam">📷 الكاميرا</button><button type="button" id="rxGalBtn">🖼️ من الهاتف</button></div><span class="hint">خلي الوصفة كاملة والكتابة واضحة</span></div>
+        <div class="ph" id="rxPh"><b>📷 صورة الوصفة</b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="rxCam">📷 الكاميرا</button><button type="button" id="rxGalBtn">🖼️ من الهاتف</button></div><span class="hint">خلي الوصفة كاملة والكتابة واضحة</span></div>
         <img id="rxPreview" alt="" hidden>
         <button type="button" class="photo-x" id="rxClear" aria-label="إلغاء الصورة" title="إلغاء الصورة" hidden>✕</button>
       </div>
@@ -324,7 +328,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <form class="panel" id="invForm">
       <div class="hint">صوّر القائمة الواصلة من المذخر. إذا أكثر من صفحة، صوّر كل الصفحات بالترتيب. <b>الصور ما تنحفظ</b>، بس المعلومات بعد ما تتأكد منها.</div>
       <div class="photo-drop" id="invDrop" style="cursor:default">
-        <div class="ph"><b>📄 صفحات القائمة <span id="invPgCount"></span></b><div class="src-btns"><button type="button" id="invCam">📷 تصوير صفحة</button><button type="button" id="invGalBtn">🖼️ من الهاتف</button></div><span class="hint">تكدر تختار أكثر من صورة من الهاتف</span></div>
+        <div class="ph"><b>📄 صفحات القائمة <span id="invPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="invCam">📷 تصوير صفحة</button><button type="button" id="invGalBtn">🖼️ من الهاتف</button></div><span class="hint">تكدر تختار أكثر من صورة من الهاتف</span></div>
         <div class="inv-pages" id="invPages"></div>
       </div>
       <input type="file" id="invInput" accept="image/*" capture="environment" hidden>
@@ -350,8 +354,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <div class="panel">
         <div class="hint">صوّر كشف الحساب اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يقارنه ويا القوائم المدخلة. الكشف ما ينحفظ.</div>
         <label>المذخر <select id="sSupplier"></select></label>
-        <div class="photo-drop" style="cursor:default">
-          <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
+        <div class="photo-drop" id="sDrop" style="cursor:default">
+          <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
           <div class="inv-pages" id="sPages"></div>
         </div>
         <input type="file" id="sInput" accept="image/*" capture="environment" hidden>
@@ -1324,6 +1328,61 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) check
 setInterval(checkUpdate, 30*60000);
 setTimeout(checkUpdate, 3000);
 if(/[?&]v=/.test(location.search)) history.replaceState(null,'',location.pathname);   // ننظّف الرابط بعد التحديث
+
+/* ---------- الحاسبة: لصق (Ctrl+V) وسحب وإفلات للصور والـ PDF ----------
+ * كل خانة صورة تستقبل الملفات المسحوبة عليها. واللصق يروح للخانة الظاهرة بالتبويب الحالي
+ * (أو لآخر خانة انضغط عليها إذا اكو أكثر من وحدة ظاهرة). */
+const isImg = f => f && /^image\//.test(f.type);
+const isPdfFile = f => f && (f.type==='application/pdf' || /\.pdf$/i.test(f.name||''));
+const DROP = {
+  photoDrop:{ view:'add', pdf:false, take: fs => $('photoInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
+  rxDrop:   { view:'rx',  pdf:false, take: fs => $('rxInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
+  invDrop:  { view:'inv', pdf:false, take: fs => invAddFiles(fs) },
+  sDrop:    { view:'inv', pdf:true,  box:'stmtBox', take: fs => sAddFiles(fs) },
+  rsDrop:   { view:'report', pdf:true, box:'rsBox', take: async fs => { await addStmtFiles(S.rsPages, fs, 10); rsPagesRender(); } }
+};
+function dropFiles(id, list){
+  const z=DROP[id], all=[...list];
+  const fs=all.filter(f => isImg(f) || (z.pdf && isPdfFile(f)));
+  if(!fs.length){ toast(all.some(isPdfFile) ? 'هنا تنرفع صور بس. ملف الـ PDF يرتفع بمطابقة الكشف' : 'الملف لازم يكون صورة' + (z.pdf?' أو PDF':'')); return false; }
+  S.lastDrop=id; z.take(fs);
+  if(fs.length<all.length) toast('بعض الملفات انتركت لأنها مو صور' + (z.pdf?' أو PDF':''));
+  return fs.length===all.length;
+}
+/* أي خانة صورة ظاهرة هسه؟ */
+function activeDrop(){
+  const vis=Object.keys(DROP).filter(id=>{ const z=DROP[id]; return S.view===z.view && (!z.box || $(z.box).open); });
+  if(vis.includes(S.lastDrop)) return S.lastDrop;
+  return vis.find(id=>DROP[id].box) || vis[0] || null;   // إذا قسم المطابقة مفتوح، يروح له
+}
+Object.keys(DROP).forEach(id=>{
+  const el=$(id);
+  el.addEventListener('pointerdown', ()=>{ S.lastDrop=id; });
+  el.addEventListener('dragover', e=>{ e.preventDefault(); e.dataTransfer.dropEffect='copy'; el.classList.add('drop-on'); });
+  el.addEventListener('dragleave', e=>{ if(!el.contains(e.relatedTarget)) el.classList.remove('drop-on'); });
+  el.addEventListener('drop', e=>{ e.preventDefault(); e.stopPropagation(); el.classList.remove('drop-on'); if(e.dataTransfer.files.length) dropFiles(id, e.dataTransfer.files); });
+});
+/* فتح قسم مطابقة الكشف يخلي اللصق يروح له */
+[['stmtBox','sDrop'],['rsBox','rsDrop']].forEach(([b,z])=>$(b).addEventListener('toggle',()=>{ if($(b).open) S.lastDrop=z; else if(S.lastDrop===z) S.lastDrop=null; }));
+/* إفلات برّا الخانة: ما نخلي المتصفح يفتح الملف ويطلع من التطبيق، ونوديه للخانة الظاهرة */
+window.addEventListener('dragover', e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e=>{
+  if(!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); if(!S.token || $('appView').hidden) return;
+  const id=activeDrop(); if(id) dropFiles(id, e.dataTransfer.files); else toast('افتح خانة الصورة أول (المردود، الوصفات، القوائم، أو مطابقة الكشف)');
+});
+document.addEventListener('paste', e=>{
+  if(!S.token || $('appView').hidden || !$('lightbox').hidden) return;
+  const cd=e.clipboardData; if(!cd) return;
+  let files=[...(cd.files||[])];
+  if(!files.length) files=[...(cd.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
+  if(!files.length) return;                                   // نص عادي: يلصق بالحقل مثل العادة
+  const id=activeDrop();
+  if(!id){ toast('افتح خانة الصورة أول (المردود، الوصفات، القوائم، أو مطابقة الكشف)'); return; }
+  e.preventDefault();
+  files=files.map((f,i)=>f.name&&f.name!=='image.png'?f:new File([f], `paste-${Date.now()}-${i}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`, {type:f.type}));
+  if(dropFiles(id, files)) toast('انلصقت ✓');
+});
 
 /* ---------- boot ---------- */
 /* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
