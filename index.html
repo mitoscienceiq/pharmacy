@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-15.4">
+<meta name="app-build" content="2026-12-18.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,6 +71,11 @@ textarea{resize:vertical;min-height:60px}
 .net-bar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--pending-soft);color:var(--fg);border:1px solid var(--pending);border-radius:var(--r);padding:8px 12px;margin:0 0 10px;font-size:.88rem}
 .net-bar[hidden]{display:none}.net-bar button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:var(--pending);color:#fff;cursor:pointer}
 .sync-info{font-size:.75rem;color:var(--muted);min-height:1em}
+.sync-row{display:flex;align-items:center;gap:6px}
+.sync-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:28px;height:28px;padding:0;font-size:.85rem;line-height:1;cursor:pointer}
+.sync-btn.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.inv-warn{color:var(--danger);font-weight:700}
+#invSave:disabled{opacity:.55;cursor:not-allowed}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:500;z-index:20;max-width:90vw;text-align:center}
 .note{padding:10px 12px;border-radius:8px;background:var(--pending-soft);color:var(--pending);font-size:.88rem;margin-bottom:12px}
 .note.err{background:var(--danger-soft);color:var(--danger)}
@@ -199,7 +204,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   <header class="top">
     <div><h1>نظام إدارة الصيدلية</h1><p class="sub">المردودات والوصفات والقوائم</p></div>
     <div class="who" id="who"></div>
-    <div class="sync-info" id="syncInfo"></div>
+    <div class="sync-row"><span class="sync-info" id="syncInfo"></span><button type="button" class="sync-btn" id="syncBtn" title="تحديث" aria-label="تحديث">🔄</button></div>
   </header>
   <nav class="tabs">
     <button data-view="add" class="on">المردود</button>
@@ -227,12 +232,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
         <label>اسم الايتم
           <input type="text" id="itemName" dir="auto"></label>
         <label style="flex:0 1 110px">العدد <input type="number" id="qty" min="1" inputmode="numeric" placeholder="1"></label>
-      </div>
-      <div class="row">
-        <label>سبب الإرجاع
-          <select id="reason"><option value="">— بدون —</option><option>قرب انتهاء الصلاحية</option><option>منتهي الصلاحية</option><option>تالف / مكسور</option><option>خطأ بالطلبية</option><option>غير مطلوب / فائض</option><option>أخرى</option></select>
-        </label>
-        <label>رقم القائمة <span class="hint">(اختياري)</span><input type="text" id="invoice" inputmode="numeric"></label>
       </div>
       <label>ملاحظة <span class="hint">(اختياري)</span><textarea id="note"></textarea></label>
       <button class="btn" id="saveBtn">حفظ المردود</button>
@@ -346,7 +345,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       </div>
       <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="invNote" autocomplete="off"></label>
       <div id="invDup" hidden></div>
-      <button class="btn" id="invSave">تأكيد الإدخال</button>
+      <div class="hint" id="invNeed"></div>
+      <button class="btn" id="invSave" disabled>تأكيد الإدخال</button>
     </form>
 
     <details class="stmt" id="stmtBox">
@@ -381,6 +381,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     </details>
 
     <div class="panel" style="margin:18px 0 14px">
+      <label>🔎 بحث برقم القائمة <input type="search" id="iSearch" dir="ltr" autocomplete="off" placeholder="مثلاً 1575 أو SAL-01-89"></label>
       <div class="row">
         <label>المذخر <select id="iSupplier"></select></label>
         <label>المطابقة <select id="iStatus"><option value="open">غير مطابقة</option><option value="matched">مطابقة</option><option value="">الكل</option></select></label>
@@ -396,6 +397,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       </div>
       <textarea id="iCopyFallback" hidden readonly style="min-height:150px"></textarea>
     </div>
+    <div class="row" id="iDayRow" hidden><label style="flex:0 1 220px">مجموع يوم <input type="date" id="iDay"></label></div>
     <div class="stats" id="iStats"></div>
     <div id="invList"></div>
   </section>
@@ -508,9 +510,10 @@ function applyData(d){
   $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
   const isAdmin = S.me.role==='admin';
   $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin;
-  renderSuppliers(); invSuppliers(); render(); rxRender(); invRender(); stmtRender();
+  renderSuppliers(); invSuppliers(); render(); rxRender(); invRender(); stmtRender(); invDupCheck();
 }
-function syncInfo(){ $('syncInfo').textContent = S.syncing ? 'جاري التحديث…' : (S.syncAt ? 'آخر تحديث ' + agoText(S.syncAt) : ''); }
+function syncInfo(){ $('syncInfo').textContent = S.syncing ? 'جاري التحديث…' : (S.syncAt ? 'آخر تحديث ' + agoText(S.syncAt) : ''); $('syncBtn').classList.toggle('spin', !!S.syncing); }
+$('syncBtn').onclick = () => refresh();
 setInterval(syncInfo, 60000);
 async function enter(){
   $('loginView').hidden=true; $('appView').hidden=false;
@@ -620,7 +623,7 @@ function renderSuppliers(){
   const last = store.get('rt-supp');
   $('supplier').value = S.suppliers.includes(a) ? a : (S.suppliers.includes(last) ? last : '');
   if(S.suppliers.includes(b)) $('rSupplier').value=b;
-  $('suppList').innerHTML = S.suppliers.length ? S.suppliers.map(s=>`<span class="chip">${esc(s)}<button data-rm="${esc(s)}" aria-label="حذف">×</button></span>`).join('') : '<span class="hint">أضف أول مذخر.</span>';
+  $('suppList').innerHTML = S.suppliers.length ? S.suppliers.map(s=>`<span class="chip">${esc(s)}<button data-ren="${esc(s)}" aria-label="تعديل الاسم" title="تعديل الاسم">✏️</button><button data-rm="${esc(s)}" aria-label="حذف">×</button></span>`).join('') : '<span class="hint">أضف أول مذخر.</span>';
   if(!S.suppliers.length && S.me && S.me.role!=='admin') $('banner').innerHTML='<div class="note">ماكو مذاخر بعد. اطلب من المدير يضيفها من الإعدادات.</div>';
 }
 $('addSupplierBtn').onclick = async () => { const n=$('newSupplier').value.trim(); if(!n) return;
@@ -636,10 +639,10 @@ $('addForm').addEventListener('submit', async e => {
   if(!$('itemName').value.trim()){ toast(S.photoData?'اكتب اسم الايتم (ما انقرا من الصورة)':'اكتب اسم الايتم'); return $('itemName').focus(); }
   $('saveBtn').disabled=true; $('saveBtn').textContent='جاري الحفظ…';
   try{
-    await call('addReturn', S.token, { supplier:sup, item:$('itemName').value, qty:$('qty').value, reason:$('reason').value, invoice:$('invoice').value, note:$('note').value, photo:S.photoData });
+    await call('addReturn', S.token, { supplier:sup, item:$('itemName').value, qty:$('qty').value, reason:'', invoice:'', note:$('note').value, photo:S.photoData });
     store.set('rt-supp', sup);
     clearPhoto();
-    ['itemName','qty','invoice','note'].forEach(i=>$(i).value=''); $('reason').value='';
+    ['itemName','qty','note'].forEach(i=>$(i).value=''); 
     toast('تم حفظ المردود ✓'); refresh();
   }catch(err){ fail(err); }
   finally{ $('saveBtn').disabled=false; $('saveBtn').textContent='حفظ المردود'; }
@@ -820,7 +823,7 @@ async function invAddFiles(files){
   for(const f of [...files]){
     if(S.invPages.length>=MAXPG){ toast(`أقصى عدد ${MAXPG} صفحات`); break; }
     /* القائمة بيها كتابة صغيرة، فتنضغط بدقة أعلى حتى تنقرا. ما تنحفظ بالخادم */
-    try{ S.invPages.push(await compress(f, 1600, .72, 900000)); }catch(e){ toast('تعذّر قراءة الصورة'); }
+    try{ S.invPages.push(await compress(f, 1280, .7, 600000)); }catch(e){ toast('تعذّر قراءة الصورة'); }
   }
   invPagesRender();
 }
@@ -851,7 +854,7 @@ $('invRead').onclick = async () => {
     set('invCur', r.currency);
     S.invRaw=r.supplier||'';
     const miss=[!r.supplierMatch&&'المذخر',!r.invoiceNo&&'رقم القائمة',!r.date&&'التاريخ',!r.amount&&'المبلغ'].filter(Boolean);
-    let h='انقرت المعلومات — <b>راجع الحقول المظللة وطابقها ويا القائمة</b> قبل التأكيد.';
+    let h='انقرت المعلومات — <b>راجع الحقول المظللة وطابقها ويا القائمة</b> قبل التأكيد.' + (r.remembered?' (المذخر من القوائم السابقة)':'');
     if(miss.length) h+=`<br>ما انقرا: ${miss.join('، ')} — اكتبه يدوياً.`;
     if(!r.supplierMatch && r.supplier) h+=`<br>المذخر المكتوب بالقائمة: <b>${esc(r.supplier)}</b> — اختره من القائمة.${S.me.role==='admin'?` <button type="button" class="linkbtn" id="invAddSupp">إضافته كمذخر جديد</button>`:' إذا مو موجود، خلي المدير يضيفه.'}`;
     if(r.warning) h+=`<br>⚠️ ${esc(r.warning)}`;
@@ -862,45 +865,52 @@ $('invRead').onclick = async () => {
 };
 $('invHint').onclick = async e => {
   if(e.target.id!=='invAddSupp' || !S.invRaw) return;
-  try{ await call('addSupplier', S.token, S.invRaw); await refresh(); $('invSupplier').value=S.invRaw; toast('تمت إضافة المذخر'); e.target.remove(); }catch(err){ fail(err); }
+  try{ await call('addSupplier', S.token, S.invRaw); await refresh(); $('invSupplier').value=S.invRaw; invDupCheck(); toast('تمت إضافة المذخر'); e.target.remove(); }catch(err){ fail(err); }
 };
+/* زر "تأكيد الإدخال" يبقى غير فعال إذا اكو حقل ناقص أو الرقم مكرر لنفس المذخر (التكرار ممنوع) */
+const BIG_IQD = 2000000;
+function invDupOf(sup, no){ const k=invKey(no); return sup&&k ? S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k) : null; }
 function invDupCheck(){
-  const sup=$('invSupplier').value, k=invKey($('invNo').value), d=$('invDup');
-  const dup=sup&&k&&S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k);
-  d.className='note err'; d.hidden=!dup;
-  d.innerHTML=dup?`هذي القائمة مدخلة قبل: ${fD(dup.createdAt)} – ${esc(dup.createdBy||'')} · ${fmtAmt(dup.amount,dup.currency)}`:'';
+  const sup=$('invSupplier').value, d=$('invDup'), dup=invDupOf(sup, $('invNo').value);
+  const n=amtVal(), big = n>BIG_IQD && $('invCur').value==='IQD';
+  d.className='note err'; d.hidden=!dup && !big;
+  d.innerHTML=(dup?`⛔ هذي القائمة مدخلة قبل: ${fD(dup.createdAt)} – ${esc(dup.createdBy||'')} · ${fmtAmt(dup.amount,dup.currency)}. ما تنحفظ مرة ثانية.`:'')
+    + (big?`${dup?'<br>':''}⚠️ المبلغ أكثر من مليونين دينار. تأكد منه ويا القائمة.`:'');
+  const miss=[!sup&&'المذخر',!invKey($('invNo').value)&&'رقم القائمة',!$('invDate').value&&'التاريخ',!(n>0)&&'المبلغ'].filter(Boolean);
+  $('invNeed').textContent = miss.length ? 'ناقص: '+miss.join('، ') : '';
+  if(!S.invSaving) $('invSave').disabled = !!(miss.length || dup);
 }
-['invSupplier','invNo'].forEach(id=>$(id).addEventListener('change',invDupCheck));
-$('invNo').addEventListener('input',invDupCheck);
+['invSupplier','invNo','invDate','invAmount','invCur'].forEach(id=>{ $(id).addEventListener('change',invDupCheck); $(id).addEventListener('input',invDupCheck); });
 $('invAmount').addEventListener('blur',()=>{ const n=amtVal(); if(n>0) $('invAmount').value=n.toLocaleString('en-US',{maximumFractionDigits:2}); });
 function invReset(){
   S.invPages=[]; S.invRaw=''; invPagesRender(); invHint('','');
   ['invNo','invDate','invAmount','invNote'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
-  invFields.forEach(id=>$(id).classList.remove('ai')); $('invDup').hidden=true;
+  invFields.forEach(id=>$(id).classList.remove('ai')); $('invDup').hidden=true; invDupCheck();
 }
-async function invSave(force){
+async function invSave(){
   const d={ supplier:$('invSupplier').value, invoiceNo:toEn($('invNo').value).trim(), date:$('invDate').value,
-            amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'', force:!!force };
+            amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'' };
+  if(invDupOf(d.supplier, d.invoiceNo)){ invDupCheck(); return toast('هذي القائمة مدخلة قبل'); }
   if(!d.supplier){ toast('اختر المذخر'); return $('invSupplier').focus(); }
   if(!invKey(d.invoiceNo)){ toast('اكتب رقم القائمة'); return $('invNo').focus(); }
   if(!d.date){ toast('اكتب تاريخ القائمة'); return $('invDate').focus(); }
   if(!(d.amount>0)){ toast('اكتب المبلغ الكلي'); return $('invAmount').focus(); }
-  if(d.date>new Date().toISOString().slice(0,10) && !force && !confirm('تاريخ القائمة بالمستقبل. متأكد؟')) return $('invDate').focus();
-  $('invSave').disabled=true; $('invSave').textContent='جاري الحفظ…';
+  if(d.date>new Date().toISOString().slice(0,10) && !confirm('تاريخ القائمة بالمستقبل. متأكد؟')) return $('invDate').focus();
+  if(d.currency==='IQD' && d.amount>BIG_IQD && !confirm(`المبلغ ${fmtAmt(d.amount,'IQD')} أكثر من مليونين دينار.\nتأكدت منه ويا القائمة؟`)) return $('invAmount').focus();
+  S.invSaving=true; $('invSave').disabled=true; $('invSave').textContent='جاري الحفظ…';
   try{
     const r=await call('addInvoice', S.token, d);
-    if(r && r.dup){
-      if(confirm(`هذي القائمة (${d.invoiceNo}) من ${d.supplier} مدخلة قبل بتاريخ ${fD(r.at)} من ${r.by}، بمبلغ ${fmtAmt(r.amount,d.currency)}.\nتريد تدخلها مرة ثانية؟`)) return invSave(true);
-      return;
-    }
+    if(r && r.dup){ toast(`هذي القائمة مدخلة قبل (${fD(r.at)} – ${r.by})`); await refresh(); return; }
     invReset(); toast('تم إدخال القائمة ✓'); window.scrollTo({top:0,behavior:'smooth'}); invLoad();
   }catch(err){ fail(err); }
-  finally{ $('invSave').disabled=false; $('invSave').textContent='تأكيد الإدخال'; }
+  finally{ S.invSaving=false; $('invSave').textContent='تأكيد الإدخال'; invDupCheck(); }
 }
-$('invForm').addEventListener('submit', e => { e.preventDefault(); invSave(false); });
+$('invForm').addEventListener('submit', e => { e.preventDefault(); invSave(); });
 const invLoad = () => refresh();
 function invFiltered(){
-  const sup=$('iSupplier').value, st=$('iStatus').value, from=$('iFrom').value, to=$('iTo').value;
+  const sup=$('iSupplier').value, st=$('iStatus').value, from=$('iFrom').value, to=$('iTo').value, q=invKey($('iSearch').value);
+  if(q) return S.inv.filter(r=>(!sup||r.supplier===sup) && invKey(r.invoiceNo).includes(q))   /* البحث يتجاهل المطابقة والتاريخ */
+    .sort((a,b)=>String(b.date).localeCompare(a.date));
   return S.inv.filter(r=>(!sup||r.supplier===sup)&&(!st||(st==='matched'?r.matched:!r.matched))&&(!from||r.date>=from)&&(!to||r.date<=to))
     .sort((a,b)=>String(a.supplier).localeCompare(b.supplier,'ar')||String(a.date).localeCompare(b.date)||a.createdAt-b.createdAt);
 }
@@ -908,20 +918,37 @@ function invTotals(rows){ const t={}; rows.forEach(r=>t[r.currency]=(t[r.currenc
 function invRender(){
   if(S.view!=='inv') return;
   if($('iFrom').value && S.since && $('iFrom').value<S.since){ ensureArchive('inv', $('iFrom').value, $('iTo').value).then(ch=>{ if(ch){ invRender(); stmtRender(); } }); }
-  const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length;
-  $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>`;
-  $('iAll').hidden=!open;
-  if(!rows.length){ $('invList').innerHTML=`<div class="empty-state"><b>لا توجد قوائم</b>غيّر المذخر أو الفترة أو المطابقة.</div>`; return; }
+  const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length, q=$('iSearch').value.trim();
+  /* المدير يشوف المجموع مثل قبل. الموظف يشوف مجموع يوم واحد بس */
+  $('iDayRow').hidden=isAdmin; $('stmtBox').hidden=!isAdmin;
+  if(isAdmin) $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>`;
+  else {
+    if(!$('iDay').value) $('iDay').value=ymdLocal(Date.now());
+    const day=$('iDay').value, sup=$('iSupplier').value, dr=S.inv.filter(r=>r.date===day && (!sup||r.supplier===sup));
+    $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة ظاهرة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(dr)}</b><span>مجموع يوم ${day.split('-').reverse().join('/')} (${dr.length} قائمة)</span></div>`;
+  }
+  $('iAll').hidden=!open || !isAdmin;
+  if(!rows.length){ $('invList').innerHTML=`<div class="empty-state"><b>لا توجد قوائم</b>${q?(S.invSearching?'جاري البحث بكل القوائم…':'ماكو قائمة بهذا الرقم.'):'غيّر المذخر أو الفترة أو المطابقة.'}</div>`; return; }
   $('invList').innerHTML=`<div class="items">${rows.map(r=>`<div class="item inv-item ${r.matched?'matched':''}">
     <label class="rx-tick" title="${r.matched?'مطابقة ويا كشف المذخر':'تأشير المطابقة'}"><input type="checkbox" data-match="${r.id}" ${r.matched?'checked':''} ${r.matched&&!isAdmin?'disabled':''}>${r.matched?'مطابقة':'مطابقة؟'}</label>
-    <div class="meta"><div class="name">رقم <span dir="ltr">${esc(r.invoiceNo)}</span> · <span class="inv-amt">${fmtAmt(r.amount,r.currency)}</span></div>
+    <div class="meta"><div class="name">رقم <span dir="ltr">${esc(r.invoiceNo)}</span> · <span class="inv-amt">${fmtAmt(r.amount,r.currency)}</span>${r.currency==='IQD'&&r.amount>BIG_IQD?' <span class="inv-warn" title="أكثر من مليونين دينار">⚠️</span>':''}</div>
       <div class="line2"><span>${esc(r.supplier)}</span><span>${r.date?r.date.split('-').reverse().join('/'):'—'}</span>${r.pages>1?`<span>${r.pages} صفحات</span>`:''}</div>
       <div class="line2"><span>أدخلها ${esc(r.createdBy||'')} ${fD(r.createdAt)}</span>${r.matched?`<span>✓ طابقها ${esc(r.matchedBy||'')} ${fD(r.matchedAt)}</span>`:''}</div>
       ${r.note?`<div class="line2"><span>${esc(r.note)}</span></div>`:''}
       ${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<div class="line2"><button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button></div>`:''}
     </div></div>`).join('')}</div>`;
 }
-['iSupplier','iStatus','iFrom','iTo'].forEach(id=>$(id).onchange=invRender);
+['iSupplier','iStatus','iFrom','iTo','iDay'].forEach(id=>$(id).onchange=invRender);
+/* البحث: فوري بالقوائم المحمّلة، وبعدها يدور بكل القوائم القديمة بالخادم */
+$('iSearch').addEventListener('input', () => {
+  invRender(); clearTimeout(S.invSearchT);
+  const q=invKey($('iSearch').value); if(q.length<2) return;
+  S.invSearchT=setTimeout(async()=>{
+    if(S.invSearched===q) return; S.invSearching=true; invRender();
+    try{ const rows=await call('invSearch', S.token, q); rows.forEach(r=>S.arch.inv[r.id]=r); S.inv=mergeArch(S.inv,'inv'); S.invSearched=q; }catch(e){}
+    S.invSearching=false; invRender();
+  }, 450);
+});
 $('invList').onchange = async e => {
   const id=e.target.dataset.match; if(!id) return; const on=e.target.checked;
   try{ await call('setInvMatched', S.token, [id], on); toast(on?'تم تأشير المطابقة ✓':'أُلغيت المطابقة'); invLoad(); }
@@ -942,7 +969,7 @@ function invText(){
   const rows=invFiltered(), sup=$('iSupplier').value;
   return `كشف القوائم الواصلة${sup?' – '+sup:''}\n${$('iFrom').value||''}${$('iTo').value?' إلى '+$('iTo').value:''}\n` +
     rows.map((r,i)=>`${i+1}) قائمة ${r.invoiceNo} | ${r.date.split('-').reverse().join('/')} | ${fmtAmt(r.amount,r.currency)}${sup?'':' | '+r.supplier}${r.matched?' | مطابقة ✓':''}`).join('\n') +
-    `\n\nالعدد: ${rows.length} قائمة\nالمجموع: ${invTotals(rows)}`;
+    `\n\nالعدد: ${rows.length} قائمة` + (S.me&&S.me.role==='admin' ? `\nالمجموع: ${invTotals(rows)}` : '');
 }
 $('iCopy').onclick = () => { const t=invText();
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ — الصقه بالواتساب'))
@@ -1383,6 +1410,21 @@ document.addEventListener('paste', e=>{
   files=files.map((f,i)=>f.name&&f.name!=='image.png'?f:new File([f], `paste-${Date.now()}-${i}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`, {type:f.type}));
   if(dropFiles(id, files)) toast('انلصقت ✓');
 });
+
+/* ---------- تعديل اسم المذخر (المدير): يتغير بكل المردودات والقوائم ---------- */
+$('suppList').addEventListener('click', async e => {
+  const old=e.target.dataset&&e.target.dataset.ren; if(!old) return;
+  e.stopPropagation();
+  const nw=(prompt(`الاسم الجديد للمذخر "${old}":`, old)||'').trim();
+  if(!nw || nw===old) return;
+  const merge=S.suppliers.includes(nw);
+  if(merge && !confirm(`"${nw}" موجود أصلاً. ندمج "${old}" وياه؟ كل مردوداته وقوائمه تصير على "${nw}".`)) return;
+  try{ const r=await call('renameSupplier', S.token, old, nw);
+    if(store.get('rt-supp')===old) store.set('rt-supp', nw);
+    Object.values(S.arch).forEach(m=>Object.values(m).forEach(x=>{ if(x.supplier===old) x.supplier=nw; }));
+    toast(`${r.merged?'اندمج':'تغيّر الاسم'} ✓ (${r.changed} سجل)`); refresh(); }
+  catch(err){ fail(err); }
+}, true);
 
 /* ---------- boot ---------- */
 /* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
