@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-18.1">
+<meta name="app-build" content="2026-12-18.2">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -72,8 +72,10 @@ textarea{resize:vertical;min-height:60px}
 .net-bar[hidden]{display:none}.net-bar button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:var(--pending);color:#fff;cursor:pointer}
 .sync-info{font-size:.75rem;color:var(--muted);min-height:1em}
 .sync-row{display:flex;align-items:center;gap:6px}
-.sync-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:28px;height:28px;padding:0;font-size:.85rem;line-height:1;cursor:pointer}
-.sync-btn.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.sync-btn{display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:50%;width:30px;height:30px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.sync-btn:active{background:var(--line)}
+.sync-btn svg{display:block;transform-origin:50% 50%}
+.sync-btn.spin svg{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .inv-warn{color:var(--danger);font-weight:700}
 #invSave:disabled{opacity:.55;cursor:not-allowed}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:500;z-index:20;max-width:90vw;text-align:center}
@@ -204,7 +206,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   <header class="top">
     <div><h1>نظام إدارة الصيدلية</h1><p class="sub">المردودات والوصفات والقوائم</p></div>
     <div class="who" id="who"></div>
-    <div class="sync-row"><span class="sync-info" id="syncInfo"></span><button type="button" class="sync-btn" id="syncBtn" title="تحديث" aria-label="تحديث">🔄</button></div>
+    <div class="sync-row"><span class="sync-info" id="syncInfo"></span><button type="button" class="sync-btn" id="syncBtn" title="تحديث" aria-label="تحديث"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
   </header>
   <nav class="tabs">
     <button data-view="add" class="on">المردود</button>
@@ -397,7 +399,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       </div>
       <textarea id="iCopyFallback" hidden readonly style="min-height:150px"></textarea>
     </div>
-    <div class="row" id="iDayRow" hidden><label style="flex:0 1 220px">مجموع يوم <input type="date" id="iDay"></label></div>
     <div class="stats" id="iStats"></div>
     <div id="invList"></div>
   </section>
@@ -920,13 +921,9 @@ function invRender(){
   if($('iFrom').value && S.since && $('iFrom').value<S.since){ ensureArchive('inv', $('iFrom').value, $('iTo').value).then(ch=>{ if(ch){ invRender(); stmtRender(); } }); }
   const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length, q=$('iSearch').value.trim();
   /* المدير يشوف المجموع مثل قبل. الموظف يشوف مجموع يوم واحد بس */
-  $('iDayRow').hidden=isAdmin; $('stmtBox').hidden=!isAdmin;
-  if(isAdmin) $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>`;
-  else {
-    if(!$('iDay').value) $('iDay').value=ymdLocal(Date.now());
-    const day=$('iDay').value, sup=$('iSupplier').value, dr=S.inv.filter(r=>r.date===day && (!sup||r.supplier===sup));
-    $('iStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>قائمة ظاهرة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(dr)}</b><span>مجموع يوم ${day.split('-').reverse().join('/')} (${dr.length} قائمة)</span></div>`;
-  }
+  /* المدير يشوف العدد والمجموع. الموظف ما يشوف لا مجموع ولا عدد */
+  $('stmtBox').hidden=!isAdmin; if(!isAdmin) $('stmtBox').open=false; $('iStats').hidden=!isAdmin;
+  $('iStats').innerHTML = isAdmin ? `<div class="stat"><b>${rows.length}</b><span>قائمة</span></div><div class="stat" style="flex-basis:200px"><b class="inv-amt">${invTotals(rows)}</b><span>المجموع</span></div>` : '';
   $('iAll').hidden=!open || !isAdmin;
   if(!rows.length){ $('invList').innerHTML=`<div class="empty-state"><b>لا توجد قوائم</b>${q?(S.invSearching?'جاري البحث بكل القوائم…':'ماكو قائمة بهذا الرقم.'):'غيّر المذخر أو الفترة أو المطابقة.'}</div>`; return; }
   $('invList').innerHTML=`<div class="items">${rows.map(r=>`<div class="item inv-item ${r.matched?'matched':''}">
@@ -938,7 +935,7 @@ function invRender(){
       ${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<div class="line2"><button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button></div>`:''}
     </div></div>`).join('')}</div>`;
 }
-['iSupplier','iStatus','iFrom','iTo','iDay'].forEach(id=>$(id).onchange=invRender);
+['iSupplier','iStatus','iFrom','iTo'].forEach(id=>$(id).onchange=invRender);
 /* البحث: فوري بالقوائم المحمّلة، وبعدها يدور بكل القوائم القديمة بالخادم */
 $('iSearch').addEventListener('input', () => {
   invRender(); clearTimeout(S.invSearchT);
@@ -969,7 +966,7 @@ function invText(){
   const rows=invFiltered(), sup=$('iSupplier').value;
   return `كشف القوائم الواصلة${sup?' – '+sup:''}\n${$('iFrom').value||''}${$('iTo').value?' إلى '+$('iTo').value:''}\n` +
     rows.map((r,i)=>`${i+1}) قائمة ${r.invoiceNo} | ${r.date.split('-').reverse().join('/')} | ${fmtAmt(r.amount,r.currency)}${sup?'':' | '+r.supplier}${r.matched?' | مطابقة ✓':''}`).join('\n') +
-    `\n\nالعدد: ${rows.length} قائمة` + (S.me&&S.me.role==='admin' ? `\nالمجموع: ${invTotals(rows)}` : '');
+    (S.me&&S.me.role==='admin' ? `\n\nالعدد: ${rows.length} قائمة\nالمجموع: ${invTotals(rows)}` : '');
 }
 $('iCopy').onclick = () => { const t=invText();
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ — الصقه بالواتساب'))
@@ -1252,6 +1249,7 @@ function filtered(){
 }
 function renderReport(){
   if(S.view!=='report') return;
+  const adm=S.me&&S.me.role==='admin'; $('rsBox').hidden=!adm; if(!adm) $('rsBox').open=false;   /* مطابقة كشف المردود للمدير بس */
   if($('rFrom').value && S.since && $('rFrom').value<S.since){ ensureArchive('returns', $('rFrom').value, $('rTo').value).then(ch=>{ if(ch) render(); }); }
   const rows=filtered(), c={pending:0,delivered:0,credited:0}; rows.forEach(r=>c[stOf(r)]++);
   const q=rows.reduce((s,r)=>s+(+r.qty||0),0);
@@ -1378,7 +1376,7 @@ function dropFiles(id, list){
 }
 /* أي خانة صورة ظاهرة هسه؟ */
 function activeDrop(){
-  const vis=Object.keys(DROP).filter(id=>{ const z=DROP[id]; return S.view===z.view && (!z.box || $(z.box).open); });
+  const vis=Object.keys(DROP).filter(id=>{ const z=DROP[id]; return S.view===z.view && !(z.box && $(z.box).hidden) && (!z.box || $(z.box).open); });
   if(vis.includes(S.lastDrop)) return S.lastDrop;
   return vis.find(id=>DROP[id].box) || vis[0] || null;   // إذا قسم المطابقة مفتوح، يروح له
 }
