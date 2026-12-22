@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-22.1">
+<meta name="app-build" content="2026-12-22.2">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -130,6 +130,8 @@ nav.subtabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(
 nav.subtabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:.88rem;padding:8px 4px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;-webkit-tap-highlight-color:transparent}
 nav.subtabs button.on{background:var(--bg);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 nav.subtabs .count{font-size:.72rem}
+.more-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin:16px 0 8px;text-align:center}
+.more-row .btn{width:auto;padding:9px 18px}
 @media (max-width:440px){nav.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.72rem;padding:7px 3px;gap:2px;letter-spacing:-.01em}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
 .rx-item{grid-template-columns:auto 64px 1fr}
 .rx-item.posted{border-color:var(--accent);background:var(--accent-soft)}
@@ -309,6 +311,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     </div>
     <div class="stats" id="stats"></div>
     <div id="reportBody"></div>
+    <div class="more-row"><span class="hint" id="rMoreInfo"></span><button type="button" class="btn ghost small" id="rMore">⬇️ تحميل الشهر السابق</button></div>
   </section>
 
   <section id="view-rx" hidden>
@@ -331,6 +334,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div class="group-h" style="margin:18px 0 10px"><h2>الوصفات <span class="hint" id="rxSum"></span></h2>
       <select id="rxFilter" style="width:auto"><option value="open">غير مُرحّلة</option><option value="posted">مُرحّلة</option><option value="">الكل</option></select></div>
     <div id="rxList"></div>
+    <div class="more-row"><span class="hint" id="xMoreInfo"></span><button type="button" class="btn ghost small" id="xMore">⬇️ تحميل الشهر السابق</button></div>
   </section>
 
   <section id="view-inv" hidden>
@@ -409,6 +413,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     </div>
     <div class="stats" id="iStats"></div>
     <div id="invList"></div>
+    <div class="more-row"><span class="hint" id="iMoreInfo"></span><button type="button" class="btn ghost small" id="iMore">⬇️ تحميل الشهر السابق</button></div>
   </section>
 
   <section id="view-settings" hidden>
@@ -511,7 +516,7 @@ const CACHE_KEY='rt-cache-v1';
 function cacheGet(){ try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); return c && c.token===S.token ? c : null; }catch(e){ return null; } }
 function cacheSet(d){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({ token:S.token, at:Date.now(), data:d })); }catch(e){} }
 function cacheClear(){ try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
-S.arch={ returns:{}, rx:{}, inv:{} }; S.archDone={};
+S.arch={ returns:{}, rx:{}, inv:{} }; S.archDone={}; S.archLow={};
 const mergeArch = (list, kind) => { const ids=new Set(list.map(x=>x.id)); return list.concat(Object.values(S.arch[kind]).filter(x=>!ids.has(x.id))); };
 function applyData(d){
   S.me=d.me; S.suppliers=d.suppliers; S.since=d.since||'';
@@ -551,14 +556,36 @@ async function ensureArchive(kind, from, to){
   if(!from || !S.since || from>=S.since) return false;
   const end = (!to || to>=S.since) ? S.since : to, key=kind+':'+from+':'+end;
   if(S.archDone[key]) return false;
+  S.archLow=S.archLow||{}; const low=S.archLow[kind]||S.since;
+  if(from>=low) return false;                        /* هالفترة منزّلة أصلاً */
   S.archDone[key]=true;
   try{
     const rows=await call('archive', S.token, kind, from, end);
     rows.forEach(r=>S.arch[kind][r.id]=r);
+    if(end>=low) S.archLow[kind]=from;
     if(kind==='returns') S.items=mergeArch(S.items,'returns'); else if(kind==='rx') S.rx=mergeArch(S.rx,'rx'); else S.inv=mergeArch(S.inv,'inv');
     return true;
   }catch(e){ S.archDone[key]=false; fail(e); return false; }
 }
+/* "تحميل الشهر السابق": كل ضغطة ترجع شهر لورا */
+const monthBack = ymd => { const d=new Date((ymd||ymdLocal(Date.now()))+'T12:00:00'); d.setMonth(d.getMonth()-1); return ymdLocal(d.getTime()); };
+function moreInfo(id, from){ $(id+'Info').textContent = from ? 'معروض من '+dmy(from) : ''; }
+async function loadOlder(btn, go){
+  btn.disabled=true; const t=btn.textContent; btn.textContent='جاري التحميل…';
+  try{ await go(); } finally{ btn.disabled=false; btn.textContent=t; }
+}
+$('rMore').onclick = () => loadOlder($('rMore'), async () => {
+  const prev=$('rFrom').value||S.since, f=monthBack(prev); $('rFrom').value=f; $('rSearch').value='';
+  await ensureArchive('returns', f, prev); render();
+});
+$('iMore').onclick = () => loadOlder($('iMore'), async () => {
+  const prev=$('iFrom').value||S.since, f=monthBack(prev); $('iFrom').value=f; $('iSearch').value=''; $('iStatus').value='';
+  await ensureArchive('inv', f, prev); invRender();
+});
+$('xMore').onclick = () => loadOlder($('xMore'), async () => {
+  const prev=S.rxFrom||S.since, f=monthBack(prev); S.rxFrom=f; $('rxFilter').value='';
+  await ensureArchive('rx', f, prev); rxRender();
+});
 $('netRetry').onclick = () => refresh();
 window.addEventListener('online', () => refresh());
 window.addEventListener('offline', () => netState(false));
@@ -788,7 +815,8 @@ function rxRender(){
   if(S.view!=='rx') return;
   const f=$('rxFilter').value, isAdmin=S.me&&S.me.role==='admin';
   const l=S.rx.filter(r=>!f||(f==='open'?!r.posted:r.posted)).sort((a,b)=>b.createdAt-a.createdAt);
-  $('rxSum').textContent=`(${l.length})${f!=='open'?' — آخر شهر':''}`;
+  $('rxSum').textContent=`(${l.length})${f!=='open'?' — من '+dmy(S.rxFrom||S.since):''}`;
+  moreInfo('xMore', f!=='open' ? (S.rxFrom||S.since) : '');
   if(!l.length){ $('rxList').innerHTML=`<div class="empty-state"><b>${f==='open'?'كل الوصفات مُرحّلة ✓':'لا توجد وصفات'}</b>${f==='open'?'الوصفة الجديدة تظهر هنا لحين ترحيلها بالسجل.':''}</div>`; return; }
   $('rxList').innerHTML=`<div class="items">${l.map(r=>`<div class="item rx-item ${r.posted?'posted':''}">
     <label class="rx-tick" title="${r.posted?'مُرحّلة بالسجل':'تأشير الترحيل بالسجل'}"><input type="checkbox" data-post="${r.id}" ${r.posted?'checked':''} ${r.posted&&!isAdmin?'disabled':''}>${r.posted?'مُرحّلة':'ترحيل'}</label>
@@ -934,6 +962,7 @@ function invRender(){
   if(S.view!=='inv') return;
   if($('iFrom').value && S.since && $('iFrom').value<S.since){ ensureArchive('inv', $('iFrom').value, $('iTo').value).then(ch=>{ if(ch){ invRender(); stmtRender(); } }); }
   const rows=invFiltered(), isAdmin=S.me&&S.me.role==='admin', open=rows.filter(r=>!r.matched).length, q=$('iSearch').value.trim();
+  $('iMore').parentNode.hidden=!!q; moreInfo('iMore', $('iFrom').value||S.since);
   /* المدير يشوف المجموع مثل قبل. الموظف يشوف مجموع يوم واحد بس */
   /* المدير يشوف العدد والمجموع. الموظف ما يشوف لا مجموع ولا عدد */
   $('stmtBox').hidden=!isAdmin; if(!isAdmin) $('stmtBox').open=false; $('iStats').hidden=!isAdmin;
@@ -1279,6 +1308,7 @@ function renderReport(){
   const adm=S.me&&S.me.role==='admin'; $('rsBox').hidden=!adm; if(!adm) $('rsBox').open=false;   /* مطابقة كشف المردود للمدير بس */
   if($('rFrom').value && S.since && $('rFrom').value<S.since){ ensureArchive('returns', $('rFrom').value, $('rTo').value).then(ch=>{ if(ch) render(); }); }
   const rows=filtered(), c={pending:0,delivered:0,credited:0}; rows.forEach(r=>c[stOf(r)]++);
+  $('rMore').parentNode.hidden=!!$('rSearch').value.trim(); moreInfo('rMore', $('rFrom').value||S.since);
   const q=rows.reduce((s,r)=>s+(+r.qty||0),0);
   $('stats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>ايتم (مجموع العدد ${q})</span></div>
     <div class="stat"><b style="color:var(--pending)">${c.pending}</b><span>بانتظار التسليم</span></div>
