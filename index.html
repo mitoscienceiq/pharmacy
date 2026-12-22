@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-18.2">
+<meta name="app-build" content="2026-12-22.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -126,6 +126,10 @@ h3{font-family:var(--f-display);font-size:1rem;margin:0}
 .credit{text-align:center;color:var(--muted);font-size:.78rem;letter-spacing:.04em;margin:14px 0 0}
 .credit b{color:var(--accent);font-weight:600}
 nav.tabs button.gear{flex:0 0 42px;padding:8px 0}
+nav.subtabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin:-6px 0 16px}
+nav.subtabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:.88rem;padding:8px 4px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;-webkit-tap-highlight-color:transparent}
+nav.subtabs button.on{background:var(--bg);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+nav.subtabs .count{font-size:.72rem}
 @media (max-width:440px){nav.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.72rem;padding:7px 3px;gap:2px;letter-spacing:-.01em}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
 .rx-item{grid-template-columns:auto 64px 1fr}
 .rx-item.posted{border-color:var(--accent);background:var(--accent-soft)}
@@ -209,12 +213,15 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div class="sync-row"><span class="sync-info" id="syncInfo"></span><button type="button" class="sync-btn" id="syncBtn" title="تحديث" aria-label="تحديث"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
   </header>
   <nav class="tabs">
-    <button data-view="add" class="on">المردود</button>
-    <button data-view="pending">تسليم المردود <span class="count" id="pendingCount">0</span></button>
-    <button data-view="report">كشف المردود</button>
-    <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
     <button data-view="inv">القوائم</button>
+    <button data-view="ret" class="on">المردود <span class="count" id="pendingCount">0</span></button>
+    <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </nav>
+  <nav class="subtabs" id="retTabs" hidden>
+    <button data-sub="add" class="on">➕ إضافة</button>
+    <button data-sub="pending">🚚 تسليم <span class="count" id="pendingCount2">0</span></button>
+    <button data-sub="report">📋 الكشف</button>
   </nav>
   <div class="net-bar" id="netBar" hidden><span id="netMsg">⚠️ ماكو اتصال بالخادم — المعروض من آخر تحديث</span><button type="button" id="netRetry">إعادة المحاولة</button></div>
   <div id="banner"></div>
@@ -282,6 +289,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       </div>
     </details>
     <div class="panel" style="margin-bottom:14px">
+      <label>🔎 بحث عن ايتم بالاسم <input type="search" id="rSearch" dir="auto" autocomplete="off" placeholder="مثلاً أوگمنتين أو Augmentin"></label>
       <div class="row">
         <label>المذخر <select id="rSupplier"></select></label>
         <label>الحالة
@@ -479,7 +487,7 @@ function call(fn, ...args){
     .catch(e => { throw e instanceof SyntaxError ? new Error('رد غريب من الخادم، جرّب مرة ثانية') : e; })
     .then(d => { if(d && d.ok) return d.result; throw callFail(d && d.error); });
 }
-const READ_FNS = new Set(['bootstrap','archive','thumbs','getPhoto','getRxPhoto','listUsers','getData','rxList','invList']);
+const READ_FNS = new Set(['bootstrap','archive','thumbs','getPhoto','getRxPhoto','listUsers','getData','rxList','invList','invSearch','retSearch']);
 function netState(ok){
   $('netBar').hidden = ok;
   if(!ok) $('netMsg').textContent = '⚠️ ماكو اتصال بالخادم' + (S.syncAt ? ' — المعروض من آخر تحديث ' + agoText(S.syncAt) : '');
@@ -556,9 +564,15 @@ window.addEventListener('online', () => refresh());
 window.addEventListener('offline', () => netState(false));
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
+/* التبويبات الرئيسية: القوائم، المردود (إضافة/تسليم/الكشف)، الوصفات، الإعدادات */
+const RET_SUBS=['add','pending','report'];
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view==='ret' ? (store.get('rt-sub')||'add') : b.dataset.view));
+document.querySelectorAll('nav.subtabs button').forEach(b => b.onclick = () => setView(b.dataset.sub));
 function setView(v, noSync){
-  S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+  if(v==='ret') v=store.get('rt-sub')||'add';
+  const isRet=RET_SUBS.includes(v); if(isRet) store.set('rt-sub', v);
+  S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===(isRet?'ret':v)));
+  $('retTabs').hidden=!isRet; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
   ['add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
   render(); rxRender(); invRender();
@@ -693,7 +707,7 @@ $('lightbox').onclick = () => $('lightbox').hidden=true;
 /* ---------- pending ---------- */
 function renderPending(){
   const pend = S.items.filter(i=>i.status!=='delivered');
-  $('pendingCount').textContent = pend.length;
+  $('pendingCount').textContent = $('pendingCount2').textContent = pend.length;
   if(S.view!=='pending') return;
   if(!pend.length){ $('pendingList').innerHTML=`<div class="empty-state"><b>لا توجد مردودات بانتظار التسليم</b>كل ايتم تضيفه يظهر هنا لحين تسليمه للمندوب.</div>`; $('handover').hidden=true; return; }
   const g={}; pend.forEach(i=>(g[i.supplier] ||= []).push(i));
@@ -1239,9 +1253,22 @@ $('rsCsv').onclick = () => { const n=rsNotes(); if(n) notesCsv(n.base, n.section
 /* ---------- report ---------- */
 const dBy = r => r.deliveredBy || r.repName || '';
 ['rSupplier','rStatus','rFrom','rTo'].forEach(id=>$(id).onchange=render);
+/* البحث: فوري بالمحمّل، وبعدها يدور بكل المردودات القديمة بالخادم */
+$('rSearch').addEventListener('input', () => {
+  render(); clearTimeout(S.retSearchT);
+  const q=normAr($('rSearch').value); if(q.length<2) return;
+  S.retSearchT=setTimeout(async()=>{
+    if(S.retSearched===q) return; S.retSearching=true; render();
+    try{ const rows=await call('retSearch', S.token, q); rows.forEach(r=>S.arch.returns[r.id]=r); S.items=mergeArch(S.items,'returns'); S.retSearched=q; }catch(e){}
+    S.retSearching=false; render();
+  }, 450);
+});
 $('refreshBtn').onclick = refresh;
+const normAr = s => String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 function filtered(){
-  const sup=$('rSupplier').value, st=$('rStatus').value;
+  const sup=$('rSupplier').value, st=$('rStatus').value, q=normAr($('rSearch').value);
+  /* البحث بالاسم يتجاهل الحالة والتاريخ، ويرتب الأحدث أول */
+  if(q) return S.items.filter(i=>(!sup||i.supplier===sup) && normAr(i.item).includes(q)).sort((a,b)=>b.createdAt-a.createdAt);
   const from=$('rFrom').value?new Date($('rFrom').value+'T00:00:00').getTime():-Infinity;
   const to=$('rTo').value?new Date($('rTo').value+'T23:59:59').getTime():Infinity;
   return S.items.filter(i=>(!sup||i.supplier===sup)&&(!st||stOf(i)===st)&&i.createdAt>=from&&i.createdAt<=to)
@@ -1257,7 +1284,7 @@ function renderReport(){
     <div class="stat"><b style="color:var(--pending)">${c.pending}</b><span>بانتظار التسليم</span></div>
     <div class="stat"><b style="color:var(--done)">${c.delivered}</b><span>مسلّم – لم يُنزّل</span></div>
     <div class="stat"><b style="color:var(--accent)">${c.credited}</b><span>منزّل من الحساب</span></div>`;
-  if(!rows.length){ $('reportBody').innerHTML=`<div class="empty-state"><b>لا توجد نتائج</b>غيّر المذخر أو الفترة.</div>`; return; }
+  if(!rows.length){ const q=$('rSearch').value.trim(); $('reportBody').innerHTML=`<div class="empty-state"><b>لا توجد نتائج</b>${q?(S.retSearching?'جاري البحث بكل المردودات…':'ماكو مردود بهذا الاسم.'):'غيّر المذخر أو الفترة.'}</div>`; return; }
   const isAdmin=S.me.role==='admin';
   $('reportBody').innerHTML=`<div class="tablewrap"><table><thead><tr><th>صورة</th><th>المذخر</th><th>الايتم</th><th>العدد</th><th>الإضافة</th><th>التسليم</th><th>سلّمه</th><th>الحالة</th><th>منزّل من الحساب؟</th></tr></thead><tbody>
   ${rows.map(r=>{const s=stOf(r); return `<tr><td>${thumb(r)}</td><td>${esc(r.supplier)}</td>
