@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-22.2">
+<meta name="app-build" content="2026-12-23.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -130,6 +130,17 @@ nav.subtabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(
 nav.subtabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:.88rem;padding:8px 4px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;-webkit-tap-highlight-color:transparent}
 nav.subtabs button.on{background:var(--bg);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 nav.subtabs .count{font-size:.72rem}
+.fin-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.fin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fin-head b{font-size:1rem}.fin-bal{font-size:1.15rem;font-weight:800;color:var(--accent);direction:ltr}
+.fin-sub{font-size:.8rem;color:var(--muted);margin-top:4px;line-height:1.7}
+.fin-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fin-acts .btn{width:auto}
+.fin-led{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:10px}
+.fin-led th,.fin-led td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right;vertical-align:top}
+.fin-led td.n{direction:ltr;text-align:left;white-space:nowrap}
+.fin-total{background:var(--accent);color:#fff;border-radius:var(--r);padding:14px;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.05rem}
+.fin-total span:last-child{direction:ltr}
+.chk{font-size:.95rem;margin-inline-start:4px;cursor:default}
 .more-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin:16px 0 8px;text-align:center}
 .more-row .btn{width:auto;padding:9px 18px}
 @media (max-width:440px){nav.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.72rem;padding:7px 3px;gap:2px;letter-spacing:-.01em}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
@@ -218,7 +229,12 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <button data-view="inv">القوائم</button>
     <button data-view="ret" class="on">المردود <span class="count" id="pendingCount">0</span></button>
     <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
+    <button data-view="fin" id="finTab" hidden>💰 المالية</button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </nav>
+  <nav class="subtabs" id="finTabs" hidden>
+    <button data-sub="facc" class="on">📒 كشف الحساب</button>
+    <button data-sub="fpay">💵 تسديد</button>
   </nav>
   <nav class="subtabs" id="retTabs" hidden>
     <button data-sub="add" class="on">➕ إضافة</button>
@@ -357,7 +373,13 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
         <label>المبلغ الكلي <input type="text" id="invAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
         <label style="flex:0 1 110px">العملة <select id="invCur"><option value="IQD">دينار</option><option value="USD">دولار</option></select></label>
       </div>
+      <div class="row" id="invDebtRow" hidden>
+        <label>الدين السابق <input type="text" id="invPrev" dir="ltr" inputmode="decimal" autocomplete="off"></label>
+        <label>الرصيد الكلي <input type="text" id="invBalT" dir="ltr" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <input type="hidden" id="invTime">
       <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="invNote" autocomplete="off"></label>
+      <div class="note" id="invChk" hidden></div>
       <div id="invDup" hidden></div>
       <div class="hint" id="invNeed"></div>
       <button class="btn" id="invSave" disabled>تأكيد الإدخال</button>
@@ -414,6 +436,41 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div class="stats" id="iStats"></div>
     <div id="invList"></div>
     <div class="more-row"><span class="hint" id="iMoreInfo"></span><button type="button" class="btn ghost small" id="iMore">⬇️ تحميل الشهر السابق</button></div>
+  </section>
+
+  <section id="view-facc" hidden>
+    <div class="hint" id="faccNote" style="margin-bottom:10px">الحساب يبدأ من أول قائمة تنضاف بعد التحديث: الدين السابق المطبوع عليها هو الرصيد الافتتاحي.</div>
+    <div id="faccList"><div class="empty-state">جاري التحميل…</div></div>
+    <div class="fin-total" id="faccTotal" hidden></div>
+  </section>
+
+  <section id="view-fpay" hidden>
+    <form class="panel" id="payForm">
+      <div class="photo-drop" id="payDrop" tabindex="0">
+        <div class="ph" id="payPh"><b>🧾 صورة الوصل</b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="payCam">📷 الكاميرا</button><button type="button" id="payGalBtn">🖼️ من الهاتف</button></div><span class="hint">تنحفظ بأصغر حجم</span></div>
+        <img id="payPreview" alt="" hidden>
+        <button type="button" class="photo-x" id="payClear" aria-label="إلغاء الصورة" title="إلغاء الصورة" hidden>✕</button>
+      </div>
+      <input type="file" id="payInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="payGallery" accept="image/*" hidden>
+      <button type="button" class="btn ghost" id="payRead" disabled>استخراج المعلومات من الوصل</button>
+      <div class="note" id="payHint" hidden></div>
+      <label>المذخر <select id="paySupplier"></select></label>
+      <div class="row">
+        <label>المبلغ المسدد <input type="text" id="payAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <label>تاريخ التسديد <input type="date" id="payDate"></label>
+      </div>
+      <div class="row">
+        <label>رقم الوصل <span class="hint">(اختياري)</span> <input type="text" id="payNo" dir="ltr" autocomplete="off"></label>
+        <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="payNote" autocomplete="off"></label>
+      </div>
+      <div class="note err" id="payDup" hidden></div>
+      <div class="hint" id="payNeed"></div>
+      <button class="btn" id="paySave" disabled>تأكيد التسديد</button>
+    </form>
+    <h3 style="margin:20px 0 8px">التسديدات</h3>
+    <div class="row"><label>المذخر <select id="payFilter"></select></label></div>
+    <div id="payList"></div>
   </section>
 
   <section id="view-settings" hidden>
@@ -492,7 +549,7 @@ function call(fn, ...args){
     .catch(e => { throw e instanceof SyntaxError ? new Error('رد غريب من الخادم، جرّب مرة ثانية') : e; })
     .then(d => { if(d && d.ok) return d.result; throw callFail(d && d.error); });
 }
-const READ_FNS = new Set(['bootstrap','archive','thumbs','getPhoto','getRxPhoto','listUsers','getData','rxList','invList','invSearch','retSearch']);
+const READ_FNS = new Set(['bootstrap','archive','thumbs','getPhoto','getRxPhoto','listUsers','getData','rxList','invList','invSearch','retSearch','finance','getPayPhoto']);
 function netState(ok){
   $('netBar').hidden = ok;
   if(!ok) $('netMsg').textContent = '⚠️ ماكو اتصال بالخادم' + (S.syncAt ? ' — المعروض من آخر تحديث ' + agoText(S.syncAt) : '');
@@ -523,7 +580,8 @@ function applyData(d){
   S.items=mergeArch(d.returns||[], 'returns'); S.rx=mergeArch(d.rx||[], 'rx'); S.inv=mergeArch(d.inv||[], 'inv');
   $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
   const isAdmin = S.me.role==='admin';
-  $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin;
+  $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; $('finTab').hidden = !isAdmin; $('invDebtRow').hidden = !isAdmin;
+  if(!isAdmin && FIN_SUBS.includes(S.view)) setView('add', true);
   renderSuppliers(); invSuppliers(); render(); rxRender(); invRender(); stmtRender(); invDupCheck();
 }
 function syncInfo(){ $('syncInfo').textContent = S.syncing ? 'جاري التحديث…' : (S.syncAt ? 'آخر تحديث ' + agoText(S.syncAt) : ''); $('syncBtn').classList.toggle('spin', !!S.syncing); }
@@ -531,7 +589,7 @@ $('syncBtn').onclick = () => refresh();
 setInterval(syncInfo, 60000);
 async function enter(){
   $('loginView').hidden=true; $('appView').hidden=false;
-  const c=cacheGet(), v=store.get('rt-view'), view=['add','pending','report','rx','inv','settings'].includes(v) ? v : 'add';
+  const c=cacheGet(), v=store.get('rt-view'), view=['add','pending','report','rx','inv','settings','facc','fpay'].includes(v) ? v : 'add';
   if(c){ S.syncAt=c.at; applyData(c.data); setView(view, true); }
   else $('banner').innerHTML='<div class="note">جاري التحميل…</div>';
   await refresh();
@@ -593,16 +651,21 @@ window.addEventListener('offline', () => netState(false));
 /* ---------- tabs ---------- */
 /* التبويبات الرئيسية: القوائم، المردود (إضافة/تسليم/الكشف)، الوصفات، الإعدادات */
 const RET_SUBS=['add','pending','report'];
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view==='ret' ? (store.get('rt-sub')||'add') : b.dataset.view));
+const FIN_SUBS=['facc','fpay'];
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
 document.querySelectorAll('nav.subtabs button').forEach(b => b.onclick = () => setView(b.dataset.sub));
 function setView(v, noSync){
   if(v==='ret') v=store.get('rt-sub')||'add';
-  const isRet=RET_SUBS.includes(v); if(isRet) store.set('rt-sub', v);
-  S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===(isRet?'ret':v)));
-  $('retTabs').hidden=!isRet; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
-  ['add','pending','report','rx','inv','settings'].forEach(x => $('view-'+x).hidden = x!==v);
+  if(v==='fin') v=store.get('rt-fsub')||'facc';
+  if(FIN_SUBS.includes(v) && !(S.me && S.me.role==='admin')) v='add';
+  const isRet=RET_SUBS.includes(v), isFin=FIN_SUBS.includes(v);
+  if(isRet) store.set('rt-sub', v); if(isFin) store.set('rt-fsub', v);
+  S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===(isRet?'ret':isFin?'fin':v)));
+  $('retTabs').hidden=!isRet; $('finTabs').hidden=!isFin; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
+  ['add','pending','report','rx','inv','settings','facc','fpay'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
   render(); rxRender(); invRender();
+  if(isFin){ finRender(); finLoad(); }
   if(v==='settings' && S.me && S.me.role==='admin') loadUsers();
   if(!noSync && Date.now()-(S.syncAt||0) > 60000) refresh();
 }
@@ -895,6 +958,9 @@ $('invRead').onclick = async () => {
     set('invNo', r.invoiceNo); set('invDate', r.date);
     if(r.amount) set('invAmount', Number(r.amount).toLocaleString('en-US',{maximumFractionDigits:2}));
     set('invCur', r.currency);
+    $('invPrev').value = r.prevDebt!=null ? Number(r.prevDebt).toLocaleString('en-US') : '';
+    $('invBalT').value = r.balanceTotal!=null ? Number(r.balanceTotal).toLocaleString('en-US') : '';
+    $('invTime').value = r.time||'';
     S.invRaw=r.supplier||'';
     const miss=[!r.supplierMatch&&'المذخر',!r.invoiceNo&&'رقم القائمة',!r.date&&'التاريخ',!r.amount&&'المبلغ'].filter(Boolean);
     let h='انقرت المعلومات — <b>راجع الحقول المظللة وطابقها ويا القائمة</b> قبل التأكيد.' + (r.remembered?' (المذخر من القوائم السابقة)':'');
@@ -912,6 +978,14 @@ $('invHint').onclick = async e => {
 };
 /* زر "تأكيد الإدخال" يبقى غير فعال إذا اكو حقل ناقص أو الرقم مكرر لنفس المذخر (التكرار ممنوع) */
 const BIG_IQD = 2000000;
+function chkBadge(r){
+  const c=r.chk&&r.chk.c; if(!c) return '';
+  const old = c==='wait' && r.date < ymdLocal(Date.now()), adm=S.me&&S.me.role==='admin', k=r.chk;
+  const sym = c==='ok'?'✅':c==='bad'||old?'⚠️':'⏳';
+  let t = c==='ok'?'الحساب مطابق':c==='bad'?'مبلغ القائمة + الدين السابق ≠ الرصيد الكلي':old?'الدين السابق أكثر من حسابنا: أكو قائمة ما انسجلت':'بانتظار قائمة سابقة';
+  if(adm && k.prev!=null) t+=` — الدين السابق ${fmtAmt(k.prev)}، الرصيد ${fmtAmt(k.bal)}${k.diff?`، الفرق ${fmtAmt(k.diff)}`:''}`;
+  return ` <span class="chk" title="${esc(t)}">${sym}</span>`;
+}
 function invDupOf(sup, no){ const k=invKey(no); return sup&&k ? S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k) : null; }
 function invDupCheck(){
   const sup=$('invSupplier').value, d=$('invDup'), dup=invDupOf(sup, $('invNo').value);
@@ -919,20 +993,33 @@ function invDupCheck(){
   d.className='note err'; d.hidden=!dup && !big;
   d.innerHTML=(dup?`⛔ هذي القائمة مدخلة قبل: ${fD(dup.createdAt)} – ${esc(dup.createdBy||'')} · ${fmtAmt(dup.amount,dup.currency)}. ما تنحفظ مرة ثانية.`:'')
     + (big?`${dup?'<br>':''}⚠️ المبلغ أكثر من مليونين دينار. تأكد منه ويا القائمة.`:'');
+  invChkLine(n);
   const miss=[!sup&&'المذخر',!invKey($('invNo').value)&&'رقم القائمة',!$('invDate').value&&'التاريخ',!(n>0)&&'المبلغ'].filter(Boolean);
   $('invNeed').textContent = miss.length ? 'ناقص: '+miss.join('، ') : '';
   if(!S.invSaving) $('invSave').disabled = !!(miss.length || dup);
 }
+/* المطابقة الآنية: مبلغ القائمة + الدين السابق = الرصيد الكلي؟ الموظف يشوف الرمز بس */
+const numIn = id => { const v=toEn($(id).value).replace(/[,\s٬]/g,''); return v===''||!isFinite(+v) ? null : +v; };
+function invChkLine(n){
+  const el=$('invChk'), p=numIn('invPrev'), b=numIn('invBalT'), adm=S.me&&S.me.role==='admin';
+  if(p==null || b==null || !(n>0)){ el.hidden=true; return; }
+  const ok=Math.abs(n+p-b) <= 1;
+  el.hidden=false; el.className='note '+(ok?'ok':'err');
+  el.innerHTML = ok ? '✅ حساب القائمة مطابق' + (adm?` (${fmtAmt(n)} + ${fmtAmt(p)} = ${fmtAmt(b)})`:'')
+                    : '⚠️ حساب القائمة غير مطابق — راجع المبلغ ويا القائمة' + (adm?`<br>${fmtAmt(n)} + ${fmtAmt(p)} = ${fmtAmt(n+p)}، والمطبوع ${fmtAmt(b)} (الفرق ${fmtAmt(b-n-p)})`:'');
+}
+['invPrev','invBalT'].forEach(id=>$(id).addEventListener('input',invDupCheck));
 ['invSupplier','invNo','invDate','invAmount','invCur'].forEach(id=>{ $(id).addEventListener('change',invDupCheck); $(id).addEventListener('input',invDupCheck); });
 $('invAmount').addEventListener('blur',()=>{ const n=amtVal(); if(n>0) $('invAmount').value=n.toLocaleString('en-US',{maximumFractionDigits:2}); });
 function invReset(){
   S.invPages=[]; S.invRaw=''; invPagesRender(); invHint('','');
-  ['invNo','invDate','invAmount','invNote'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
+  ['invNo','invDate','invAmount','invNote','invPrev','invBalT','invTime'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
   invFields.forEach(id=>$(id).classList.remove('ai')); $('invDup').hidden=true; invDupCheck();
 }
 async function invSave(){
   const d={ supplier:$('invSupplier').value, invoiceNo:toEn($('invNo').value).trim(), date:$('invDate').value,
-            amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'' };
+            amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'',
+            prevDebt:numIn('invPrev'), balanceTotal:numIn('invBalT'), time:$('invTime').value };
   if(invDupOf(d.supplier, d.invoiceNo)){ invDupCheck(); return toast('هذي القائمة مدخلة قبل'); }
   if(!d.supplier){ toast('اختر المذخر'); return $('invSupplier').focus(); }
   if(!invKey(d.invoiceNo)){ toast('اكتب رقم القائمة'); return $('invNo').focus(); }
@@ -944,7 +1031,9 @@ async function invSave(){
   try{
     const r=await call('addInvoice', S.token, d);
     if(r && r.dup){ toast(`هذي القائمة مدخلة قبل (${fD(r.at)} – ${r.by})`); await refresh(); return; }
-    invReset(); toast('تم إدخال القائمة ✓'); window.scrollTo({top:0,behavior:'smooth'}); invLoad();
+    const ck=r&&r.chk&&r.chk.c;
+    invReset(); toast(ck==='ok'?'تم إدخال القائمة ✓ — الحساب مطابق ✅':ck==='wait'?'تم إدخال القائمة ✓ — ⏳ بانتظار قائمة سابقة':ck==='bad'?'تم إدخال القائمة ✓ — ⚠️ حساب القائمة غير مطابق':'تم إدخال القائمة ✓');
+    window.scrollTo({top:0,behavior:'smooth'}); invLoad();
   }catch(err){ fail(err); }
   finally{ S.invSaving=false; $('invSave').textContent='تأكيد الإدخال'; invDupCheck(); }
 }
@@ -971,7 +1060,7 @@ function invRender(){
   if(!rows.length){ $('invList').innerHTML=`<div class="empty-state"><b>لا توجد قوائم</b>${q?(S.invSearching?'جاري البحث بكل القوائم…':'ماكو قائمة بهذا الرقم.'):'غيّر المذخر أو الفترة أو المطابقة.'}</div>`; return; }
   $('invList').innerHTML=`<div class="items">${rows.map(r=>`<div class="item inv-item ${r.matched?'matched':''}">
     <label class="rx-tick" title="${r.matched?'مطابقة ويا كشف المذخر':'تأشير المطابقة'}"><input type="checkbox" data-match="${r.id}" ${r.matched?'checked':''} ${r.matched&&!isAdmin?'disabled':''}>${r.matched?'مطابقة':'مطابقة؟'}</label>
-    <div class="meta"><div class="name">رقم <span dir="ltr">${esc(r.invoiceNo)}</span> · <span class="inv-amt">${fmtAmt(r.amount,r.currency)}</span>${r.currency==='IQD'&&r.amount>BIG_IQD?' <span class="inv-warn" title="أكثر من مليونين دينار">⚠️</span>':''}</div>
+    <div class="meta"><div class="name">رقم <span dir="ltr">${esc(r.invoiceNo)}</span> · <span class="inv-amt">${fmtAmt(r.amount,r.currency)}</span>${r.currency==='IQD'&&r.amount>BIG_IQD?' <span class="inv-warn" title="أكثر من مليونين دينار">⚠️</span>':''}${chkBadge(r)}</div>
       <div class="line2"><span>${esc(r.supplier)}</span><span>${r.date?r.date.split('-').reverse().join('/'):'—'}</span>${r.pages>1?`<span>${r.pages} صفحات</span>`:''}</div>
       <div class="line2"><span>أدخلها ${esc(r.createdBy||'')} ${fD(r.createdAt)}</span>${r.matched?`<span>✓ طابقها ${esc(r.matchedBy||'')} ${fD(r.matchedAt)}</span>`:''}</div>
       ${r.note?`<div class="line2"><span>${esc(r.note)}</span></div>`:''}
@@ -1420,6 +1509,7 @@ const DROP = {
   photoDrop:{ view:'add', pdf:false, take: fs => $('photoInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   rxDrop:   { view:'rx',  pdf:false, take: fs => $('rxInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   invDrop:  { view:'inv', pdf:false, take: fs => invAddFiles(fs) },
+  payDrop:  { view:'fpay', pdf:false, take: fs => $('payInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   sDrop:    { view:'inv', pdf:true,  box:'stmtBox', take: fs => sAddFiles(fs) },
   rsDrop:   { view:'report', pdf:true, box:'rsBox', take: async fs => { await addStmtFiles(S.rsPages, fs, 10); rsPagesRender(); } }
 };
@@ -1480,6 +1570,142 @@ $('suppList').addEventListener('click', async e => {
     toast(`${r.merged?'اندمج':'تغيّر الاسم'} ✓ (${r.changed} سجل)`); refresh(); }
   catch(err){ fail(err); }
 }, true);
+
+/* ---------- القسم المالي (للمدير): كشف الحساب والتسديد ---------- */
+S.fin=null; S.payPhoto=null; S.finOpen=new Set();
+async function finLoad(force){
+  if(!(S.me&&S.me.role==='admin')) return;
+  if(S.finLoading) return S.finLoading;
+  if(!force && S.fin && Date.now()-S.finAt<30000) return;
+  S.finLoading=(async()=>{ try{ S.fin=await call('finance', S.token); S.finAt=Date.now(); finRender(); }catch(e){ if(!e.net) fail(e); } finally{ S.finLoading=null; } })();
+  return S.finLoading;
+}
+const KIND={inv:'قائمة',pay:'تسديد',disc:'خصم / مردود',set:'تعديل الرصيد'};
+function finRender(){
+  if(S.view==='facc') faccRender(); else if(S.view==='fpay') payRender();
+}
+function faccRender(){
+  const F=S.fin;
+  if(!F){ $('faccList').innerHTML='<div class="empty-state">جاري التحميل…</div>'; $('faccTotal').hidden=true; return; }
+  const list=[...F.suppliers].sort((a,b)=>(b.started-a.started)||(b.balance-a.balance)||a.supplier.localeCompare(b.supplier,'ar'));
+  $('faccList').innerHTML=list.map(x=>{
+    const last=x.last, diff=last ? x.balance - last.bal : 0;
+    const subs=[];
+    if(!x.started) subs.push('ما بدأ حسابه بعد — يبدأ من أول قائمة تنضاف');
+    if(last) subs.push(`آخر رصيد طبعه المذخر: <b dir="ltr">${fmtAmt(last.bal)}</b> (قائمة <span dir="ltr">${esc(last.no)}</span> · ${dmy(last.date)})`);
+    if(diff && Math.abs(diff)>2) subs.push(`الفرق عن آخر رصيد مطبوع: <b dir="ltr">${fmtAmt(diff)}</b> (حركات بعده)`);
+    if(x.discounts) subs.push(`خصم / مردود نزّله المذخر: <b dir="ltr">${fmtAmt(x.discounts)}</b>`);
+    if(x.waits) subs.push(`⚠️ ${x.waits} قائمة دينها السابق أكثر من حسابنا (قائمة ناقصة؟)`);
+    const open=S.finOpen.has(x.supplier);
+    return `<div class="fin-card">
+      <div class="fin-head"><b>${esc(x.supplier)}</b><span class="fin-bal">${fmtAmt(x.balance)}</span></div>
+      ${subs.length?`<div class="fin-sub">${subs.join('<br>')}</div>`:''}
+      <div class="fin-acts"><button type="button" class="btn ghost small" data-led="${esc(x.supplier)}">${open?'إخفاء الكشف':'📄 كشف الحركة'}</button><button type="button" class="btn ghost small" data-setbal="${esc(x.supplier)}">✏️ تعديل الرصيد</button></div>
+      ${open?ledTable(x):''}
+    </div>`; }).join('') || '<div class="empty-state">ماكو مذاخر</div>';
+  $('faccTotal').hidden=false;
+  $('faccTotal').innerHTML=`<span>مجموع الدين الكلي</span><span>${fmtAmt(F.total)}</span>`;
+}
+function ledTable(x){
+  if(!x.rows.length) return '<div class="fin-sub">ماكو حركة بعد.</div>';
+  const st={ok:'✅',start:'🔹 افتتاحي',wait:'⏳',bad:'⚠️'};
+  return `<div style="overflow-x:auto"><table class="fin-led"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${
+    [...x.rows].reverse().map(r=>{
+      const sign = r.k==='inv'?'+':r.k==='set'?'=':'−';
+      let note = esc(r.note||'');
+      if(r.k==='inv'){ note=`<span dir="ltr">${esc(r.no)}</span> ${r.c1===false?'⚠️ المبلغ + الدين السابق ≠ الرصيد':''} ${st[r.st]||''}`;
+        if(r.st==='wait') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أكثر من حسابنا بـ ${fmtAmt(r.diff)}`; else if(r.st==='start') note+=` (${fmtAmt(r.prev||0)})`; }
+      if(r.k==='pay' && r.no) note=`وصل <span dir="ltr">${esc(r.no)}</span> ${esc(r.note||'')}`;
+      return `<tr><td>${dmy(r.date)}</td><td>${KIND[r.k]}${note.trim()?`<div class="fin-sub" style="margin:2px 0 0">${note}</div>`:''}</td><td class="n">${sign} ${fmtAmt(r.amount)}</td><td class="n">${r.bal==null?'—':fmtAmt(r.bal)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+$('faccList').addEventListener('click', async e => {
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.led){ const s=b.dataset.led; S.finOpen.has(s)?S.finOpen.delete(s):S.finOpen.add(s); faccRender(); return; }
+  if(b.dataset.setbal){
+    const sup=b.dataset.setbal, x=S.fin.suppliers.find(y=>y.supplier===sup);
+    const v=prompt(`الرصيد الصحيح لـ "${sup}" هسه (دينار):`, x?String(x.balance):'');
+    if(v==null) return; const n=Number(toEn(v).replace(/[,\s٬]/g,''));
+    if(!isFinite(n) || toEn(v).trim()==='') return toast('اكتب رقم');
+    const note=prompt('سبب التعديل (اختياري):','')||'';
+    try{ await call('setBalance', S.token, sup, n, note); toast('تم تعديل الرصيد ✓'); await finLoad(true); }catch(err){ fail(err); }
+  }
+});
+/* ---- التسديد ---- */
+$('payDrop').onclick = () => $('payInput').click();
+$('payCam').onclick = e => { e.stopPropagation(); $('payInput').click(); };
+$('payGalBtn').onclick = e => { e.stopPropagation(); $('payGallery').click(); };
+function payClearPhoto(){ S.payPhoto=null; $('payPreview').hidden=true; $('payPreview').removeAttribute('src'); $('payPh').hidden=false; $('payClear').hidden=true; $('payInput').value=''; $('payGallery').value=''; $('payRead').disabled=true; }
+$('payClear').onclick = e => { e.stopPropagation(); payClearPhoto(); };
+$('payInput').onchange = async e => {
+  const f=e.target.files[0]; if(!f) return;
+  /* الوصل ينحفظ كإثبات: بأصغر حجم يبقى مقروء */
+  try{ S.payPhoto = await compress(f, 1000, .5, 120000); $('payPreview').src=S.payPhoto; $('payPreview').hidden=false; $('payPh').hidden=true; $('payClear').hidden=false; $('payRead').disabled=false; }
+  catch(err){ toast('تعذّر قراءة الصورة'); }
+};
+$('payGallery').onchange = $('payInput').onchange;
+const payAmt = () => Number(toEn($('payAmount').value).replace(/[,\s٬]/g,''));
+function payHint(cls,html){ const h=$('payHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
+$('payRead').onclick = async () => {
+  if(!S.payPhoto) return;
+  const btn=$('payRead'); btn.disabled=true; const t=btn.textContent; btn.textContent='جاري القراءة…';
+  try{
+    const r=await call('analyzeReceipt', S.token, S.payPhoto);
+    if(!r.ok){ payHint('err','ما كدرت أقرا الوصل. اكتب المعلومات يدوياً.'); return; }
+    if(r.supplierMatch) $('paySupplier').value=r.supplierMatch;
+    if(r.amount) $('payAmount').value=Number(r.amount).toLocaleString('en-US');
+    if(r.date) $('payDate').value=r.date;
+    if(r.receiptNo) $('payNo').value=r.receiptNo;
+    payHint('', 'انقرت المعلومات — <b>راجعها ويا الوصل</b> قبل التأكيد.' + (!r.supplierMatch&&r.supplier?`<br>المذخر المكتوب بالوصل: <b>${esc(r.supplier)}</b> — اختره من القائمة.`:''));
+    payCheck();
+  }catch(err){ payHint('err', esc(err.message||'صار خطأ')); }
+  finally{ btn.textContent=t; btn.disabled=!S.payPhoto; }
+};
+function payDupOf(){
+  const sup=$('paySupplier').value, a=payAmt(), d=$('payDate').value, no=invKey($('payNo').value);
+  return (S.fin&&S.fin.payments||[]).find(p=>p.supplier===sup && ((no && invKey(p.receiptNo)===no) || (p.amount===a && p.date===d)));
+}
+function payCheck(){
+  const dup=$('paySupplier').value ? payDupOf() : null;
+  $('payDup').hidden=!dup; $('payDup').innerHTML=dup?`⛔ هذا التسديد مسجل قبل: ${fmtAmt(dup.amount)} بتاريخ ${dmy(dup.date)} – ${esc(dup.createdBy||'')}`:'';
+  const miss=[!$('paySupplier').value&&'المذخر',!(payAmt()>0)&&'المبلغ',!$('payDate').value&&'التاريخ'].filter(Boolean);
+  $('payNeed').textContent=miss.length?'ناقص: '+miss.join('، '):'';
+  if(!S.paySaving) $('paySave').disabled=!!(miss.length||dup);
+}
+['paySupplier','payAmount','payDate','payNo'].forEach(id=>{ $(id).addEventListener('input',payCheck); $(id).addEventListener('change',payCheck); });
+$('payForm').addEventListener('submit', async e => {
+  e.preventDefault(); if($('paySave').disabled) return;
+  const d={ supplier:$('paySupplier').value, amount:payAmt(), date:$('payDate').value, receiptNo:toEn($('payNo').value).trim(), note:$('payNote').value.trim(), photo:S.payPhoto };
+  if(!confirm(`تسديد ${fmtAmt(d.amount)} إلى ${d.supplier} بتاريخ ${dmy(d.date)}؟`)) return;
+  S.paySaving=true; $('paySave').disabled=true; $('paySave').textContent='جاري الحفظ…';
+  try{
+    const r=await call('addPayment', S.token, d);
+    if(r&&r.dup){ toast('هذا التسديد مسجل قبل'); }
+    else { payClearPhoto(); ['payAmount','payNo','payNote'].forEach(id=>$(id).value=''); payHint('',''); toast('تم تسجيل التسديد ✓ وتحدّث الحساب'); }
+    await finLoad(true);
+  }catch(err){ fail(err); }
+  finally{ S.paySaving=false; $('paySave').textContent='تأكيد التسديد'; payCheck(); }
+});
+function payRender(){
+  const opts=['<option value="">— اختر المذخر —</option>'].concat(S.suppliers.map(x=>`<option>${esc(x)}</option>`)).join('');
+  const keep=$('paySupplier').value; if($('paySupplier').dataset.n!==String(S.suppliers.length)){ $('paySupplier').innerHTML=opts; $('paySupplier').value=keep; $('paySupplier').dataset.n=S.suppliers.length; }
+  const fk=$('payFilter').value; $('payFilter').innerHTML='<option value="">كل المذاخر</option>'+S.suppliers.map(x=>`<option>${esc(x)}</option>`).join(''); $('payFilter').value=fk;
+  if(!$('payDate').value) $('payDate').value=ymdLocal(Date.now());
+  payCheck();
+  if(!S.fin){ $('payList').innerHTML='<div class="empty-state">جاري التحميل…</div>'; return; }
+  const l=S.fin.payments.filter(p=>!fk||p.supplier===fk);
+  $('payList').innerHTML = l.length ? `<div class="items">${l.map(p=>`<div class="item">
+    <div class="meta"><div class="name"><span class="inv-amt">${fmtAmt(p.amount)}</span> · ${esc(p.supplier)}</div>
+    <div class="sub">${dmy(p.date)}${p.receiptNo?` · وصل <span dir="ltr">${esc(p.receiptNo)}</span>`:''}${p.note?` · ${esc(p.note)}`:''} · ${esc(p.createdBy||'')}</div></div>
+    <div class="fin-acts">${p.hasPhoto?`<button type="button" class="btn ghost small" data-payimg="${p.id}">🧾 الوصل</button>`:''}<button type="button" class="btn ghost small" data-paydel="${p.id}">حذف</button></div>
+  </div>`).join('')}</div>` : '<div class="empty-state">ماكو تسديدات بعد</div>';
+}
+$('payFilter').onchange = payRender;
+$('payList').addEventListener('click', async e => {
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.payimg){ const w=window.open('','_blank'); try{ const d=await call('getPayPhoto', S.token, b.dataset.payimg); if(w&&d) w.document.write(`<title>وصل</title><body style="margin:0;background:#111"><img src="${d}" style="max-width:100%;display:block;margin:auto">`); else if(w) w.close(); }catch(err){ if(w) w.close(); fail(err); } }
+  if(b.dataset.paydel){ if(!confirm('حذف هذا التسديد؟ المبلغ يرجع على دين المذخر.')) return; try{ await call('deletePayment', S.token, b.dataset.paydel); toast('انحذف ✓'); await finLoad(true); }catch(err){ fail(err); } }
+});
 
 /* ---------- boot ---------- */
 /* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
