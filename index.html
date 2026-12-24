@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-23.1">
+<meta name="app-build" content="2026-12-24.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -982,7 +982,7 @@ function chkBadge(r){
   const c=r.chk&&r.chk.c; if(!c) return '';
   const old = c==='wait' && r.date < ymdLocal(Date.now()), adm=S.me&&S.me.role==='admin', k=r.chk;
   const sym = c==='ok'?'✅':c==='bad'||old?'⚠️':'⏳';
-  let t = c==='ok'?'الحساب مطابق':c==='bad'?'مبلغ القائمة + الدين السابق ≠ الرصيد الكلي':old?'الدين السابق أكثر من حسابنا: أكو قائمة ما انسجلت':'بانتظار قائمة سابقة';
+  let t = c==='ok'?'الحساب مطابق':c==='bad'?(k.why==='check'?'الدين السابق أقل من حسابنا والقائمة ما بيها رصيد كلي يثبتها: راجع الأرقام':'مبلغ القائمة + الدين السابق ≠ الرصيد الكلي'):old?'الدين السابق أكثر من حسابنا: أكو قائمة ما انسجلت':'بانتظار قائمة سابقة';
   if(adm && k.prev!=null) t+=` — الدين السابق ${fmtAmt(k.prev)}، الرصيد ${fmtAmt(k.bal)}${k.diff?`، الفرق ${fmtAmt(k.diff)}`:''}`;
   return ` <span class="chk" title="${esc(t)}">${sym}</span>`;
 }
@@ -1596,6 +1596,7 @@ function faccRender(){
     if(diff && Math.abs(diff)>2) subs.push(`الفرق عن آخر رصيد مطبوع: <b dir="ltr">${fmtAmt(diff)}</b> (حركات بعده)`);
     if(x.discounts) subs.push(`خصم / مردود نزّله المذخر: <b dir="ltr">${fmtAmt(x.discounts)}</b>`);
     if(x.waits) subs.push(`⚠️ ${x.waits} قائمة دينها السابق أكثر من حسابنا (قائمة ناقصة؟)`);
+    if(x.checks) subs.push(`⚠️ ${x.checks} قائمة تحتاج مراجعة أرقامها (افتح كشف الحركة)`);
     const open=S.finOpen.has(x.supplier);
     return `<div class="fin-card">
       <div class="fin-head"><b>${esc(x.supplier)}</b><span class="fin-bal">${fmtAmt(x.balance)}</span></div>
@@ -1608,13 +1609,14 @@ function faccRender(){
 }
 function ledTable(x){
   if(!x.rows.length) return '<div class="fin-sub">ماكو حركة بعد.</div>';
-  const st={ok:'✅',start:'🔹 افتتاحي',wait:'⏳',bad:'⚠️'};
+  const st={ok:'✅',start:'🔹 افتتاحي',wait:'⏳',bad:'⚠️',check:'⚠️ راجع'};
   return `<div style="overflow-x:auto"><table class="fin-led"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${
     [...x.rows].reverse().map(r=>{
       const sign = r.k==='inv'?'+':r.k==='set'?'=':'−';
       let note = esc(r.note||'');
       if(r.k==='inv'){ note=`<span dir="ltr">${esc(r.no)}</span> ${r.c1===false?'⚠️ المبلغ + الدين السابق ≠ الرصيد':''} ${st[r.st]||''}`;
-        if(r.st==='wait') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أكثر من حسابنا بـ ${fmtAmt(r.diff)}`; else if(r.st==='start') note+=` (${fmtAmt(r.prev||0)})`; }
+        if(r.st==='wait') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أكثر من حسابنا بـ ${fmtAmt(r.diff)}`;
+        else if(r.st==='check') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أقل من حسابنا بـ ${fmtAmt(r.diff)}، وما انقبل كخصم لأن الرصيد الكلي ما انقرا من القائمة`; else if(r.st==='start') note+=` (${fmtAmt(r.prev||0)})`; }
       if(r.k==='pay' && r.no) note=`وصل <span dir="ltr">${esc(r.no)}</span> ${esc(r.note||'')}`;
       return `<tr><td>${dmy(r.date)}</td><td>${KIND[r.k]}${note.trim()?`<div class="fin-sub" style="margin:2px 0 0">${note}</div>`:''}</td><td class="n">${sign} ${fmtAmt(r.amount)}</td><td class="n">${r.bal==null?'—':fmtAmt(r.bal)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
