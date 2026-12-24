@@ -140,6 +140,8 @@ nav.subtabs .count{font-size:.72rem}
 .fin-led td.n{direction:ltr;text-align:left;white-space:nowrap}
 .fin-total{background:var(--accent);color:#fff;border-radius:var(--r);padding:14px;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.05rem}
 .fin-total span:last-child{direction:ltr}
+.inv-edit{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.inv-edit .line2{gap:8px}.inv-edit .btn{width:auto}
 .chk{font-size:.95rem;margin-inline-start:4px;cursor:default}
 .more-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin:16px 0 8px;text-align:center}
 .more-row .btn{width:auto;padding:9px 18px}
@@ -1064,7 +1066,7 @@ function invRender(){
       <div class="line2"><span>${esc(r.supplier)}</span><span>${r.date?r.date.split('-').reverse().join('/'):'—'}</span>${r.pages>1?`<span>${r.pages} صفحات</span>`:''}</div>
       <div class="line2"><span>أدخلها ${esc(r.createdBy||'')} ${fD(r.createdAt)}</span>${r.matched?`<span>✓ طابقها ${esc(r.matchedBy||'')} ${fD(r.matchedAt)}</span>`:''}</div>
       ${r.note?`<div class="line2"><span>${esc(r.note)}</span></div>`:''}
-      ${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<div class="line2"><button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button></div>`:''}
+      ${isAdmin && S.invEdit===r.id ? invEditor(r) : `<div class="line2">${isAdmin?`<button class="linkbtn" data-invedit="${r.id}">✏️ تعديل</button>`:''}${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button>`:''}</div>`}
     </div></div>`).join('')}</div>`;
 }
 ['iSupplier','iStatus','iFrom','iTo'].forEach(id=>$(id).onchange=invRender);
@@ -1083,6 +1085,29 @@ $('invList').onchange = async e => {
   try{ await call('setInvMatched', S.token, [id], on); toast(on?'تم تأشير المطابقة ✓':'أُلغيت المطابقة'); invLoad(); }
   catch(err){ e.target.checked=!on; fail(err); }
 };
+/* تعديل قائمة محفوظة (المدير) */
+const n0 = v => v==null||v==='' ? '' : Number(v).toLocaleString('en-US',{maximumFractionDigits:3});
+function invEditor(r){
+  return `<div class="inv-edit" data-id="${r.id}">
+    <div class="row"><label>رقم القائمة <input dir="ltr" data-f="invoiceNo" value="${esc(r.invoiceNo)}"></label><label>التاريخ <input type="date" data-f="date" value="${esc(r.date)}"></label></div>
+    <div class="row"><label>المبلغ <input dir="ltr" inputmode="decimal" data-f="amount" value="${n0(r.amount)}"></label></div>
+    <div class="row"><label>الدين السابق <input dir="ltr" inputmode="decimal" data-f="prevDebt" value="${n0(r.prevDebt)}" placeholder="غير مطبوع"></label><label>الدين الكلي <input dir="ltr" inputmode="decimal" data-f="balanceTotal" value="${n0(r.balanceTotal)}" placeholder="غير مطبوع"></label></div>
+    <div class="hint">إذا القائمة بيها بس الدين الكلي الجديد، اترك الدين السابق فارغ.</div>
+    <div class="line2"><button type="button" class="btn small" data-invsave="${r.id}">حفظ التعديل</button><button type="button" class="btn ghost small" data-invcancel="1">إلغاء</button></div>
+  </div>`;
+}
+$('invList').addEventListener('click', async e => {
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.invedit){ S.invEdit=b.dataset.invedit; invRender(); return; }
+  if(b.dataset.invcancel){ S.invEdit=null; invRender(); return; }
+  if(b.dataset.invsave){
+    const box=b.closest('.inv-edit'), d={}; box.querySelectorAll('[data-f]').forEach(i=>d[i.dataset.f]=toEn(i.value).replace(/[,\s٬]/g,'').trim());
+    d.invoiceNo=toEn(box.querySelector('[data-f=invoiceNo]').value).trim();
+    b.disabled=true;
+    try{ await call('updateInvoice', S.token, b.dataset.invsave, d); S.invEdit=null; toast('تم تعديل القائمة ✓ وانحسب الحساب من جديد'); await refresh(); if(S.fin) finLoad(true); }
+    catch(err){ fail(err); b.disabled=false; }
+  }
+});
 $('invList').onclick = async e => {
   const d=e.target.dataset.invdel; if(!d) return;
   if(S.confirm!==d){ S.confirm=d; invRender(); setTimeout(()=>{ if(S.confirm===d){ S.confirm=null; invRender(); } },4000); return; }
