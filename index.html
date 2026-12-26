@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-24.1">
+<meta name="app-build" content="2026-12-26.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -357,7 +357,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 
   <section id="view-inv" hidden>
     <form class="panel" id="invForm">
-      <div class="hint">صوّر القائمة الواصلة من المذخر. إذا أكثر من صفحة، صوّر كل الصفحات بالترتيب. <b>الصور ما تنحفظ</b>، بس المعلومات بعد ما تتأكد منها.</div>
+      <div class="hint">صوّر القائمة الواصلة من المذخر. إذا أكثر من صفحة، صوّر كل الصفحات بالترتيب.</div>
       <div class="photo-drop" id="invDrop" style="cursor:default">
         <div class="ph"><b>📄 صفحات القائمة <span id="invPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="invCam">📷 تصوير صفحة</button><button type="button" id="invGalBtn">🖼️ من الهاتف</button></div><span class="hint">تكدر تختار أكثر من صورة من الهاتف</span></div>
         <div class="inv-pages" id="invPages"></div>
@@ -376,13 +376,11 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
         <label style="flex:0 1 110px">العملة <select id="invCur"><option value="IQD">دينار</option><option value="USD">دولار</option></select></label>
       </div>
       <div class="row" id="invDebtRow" hidden>
-        <label>الدين السابق <input type="text" id="invPrev" dir="ltr" inputmode="decimal" autocomplete="off"></label>
-        <label>الرصيد الكلي <input type="text" id="invBalT" dir="ltr" inputmode="decimal" autocomplete="off"></label>
+        <label>الدين الكلي <span class="hint">(بعد القائمة)</span> <input type="text" id="invBalT" dir="ltr" inputmode="decimal" autocomplete="off"></label>
       </div>
       <input type="hidden" id="invTime">
       <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="invNote" autocomplete="off"></label>
-      <div class="note" id="invChk" hidden></div>
-      <div id="invDup" hidden></div>
+            <div id="invDup" hidden></div>
       <div class="hint" id="invNeed"></div>
       <button class="btn" id="invSave" disabled>تأكيد الإدخال</button>
     </form>
@@ -441,7 +439,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   </section>
 
   <section id="view-facc" hidden>
-    <div class="hint" id="faccNote" style="margin-bottom:10px">الحساب يبدأ من أول قائمة تنضاف بعد التحديث: الدين السابق المطبوع عليها هو الرصيد الافتتاحي.</div>
+    <div class="hint" id="faccNote" style="margin-bottom:10px">✅ مطابق · ⚠️ حسابنا أكبر من الدين الكلي بالقائمة · ⏳ حسابنا أصغر. الرصيد الافتتاحي = الدين الكلي بأول قائمة − مبلغها.</div>
+    <label>🔎 بحث عن مذخر <input type="search" id="faccSearch" autocomplete="off" placeholder="اسم المذخر"></label>
     <div id="faccList"><div class="empty-state">جاري التحميل…</div></div>
     <div class="fin-total" id="faccTotal" hidden></div>
   </section>
@@ -736,6 +735,7 @@ function renderSuppliers(){
 $('addSupplierBtn').onclick = async () => { const n=$('newSupplier').value.trim(); if(!n) return;
   try{ await call('addSupplier', S.token, n); $('newSupplier').value=''; toast('تمت الإضافة'); refresh(); }catch(e){ fail(e); } };
 $('suppList').onclick = async e => { const n=e.target.dataset.rm; if(!n) return;
+  if(!confirm(`حذف المذخر "${n}" من القائمة؟`)) return;
   try{ await call('removeSupplier', S.token, n); refresh(); }catch(err){ fail(err); } };
 
 /* ---------- add ---------- */
@@ -960,7 +960,6 @@ $('invRead').onclick = async () => {
     set('invNo', r.invoiceNo); set('invDate', r.date);
     if(r.amount) set('invAmount', Number(r.amount).toLocaleString('en-US',{maximumFractionDigits:2}));
     set('invCur', r.currency);
-    $('invPrev').value = r.prevDebt!=null ? Number(r.prevDebt).toLocaleString('en-US') : '';
     $('invBalT').value = r.balanceTotal!=null ? Number(r.balanceTotal).toLocaleString('en-US') : '';
     $('invTime').value = r.time||'';
     S.invRaw=r.supplier||'';
@@ -980,13 +979,13 @@ $('invHint').onclick = async e => {
 };
 /* زر "تأكيد الإدخال" يبقى غير فعال إذا اكو حقل ناقص أو الرقم مكرر لنفس المذخر (التكرار ممنوع) */
 const BIG_IQD = 2000000;
+const CHK_SYM={ok:'✅',dec:'⚠️',inc:'⏳'};
+/* ✅ مطابق · ⚠️ حسابنا أكبر من الدين الكلي (مردود/خصم/تسديد) · ⏳ حسابنا أصغر (قائمة ناقصة؟) */
 function chkBadge(r){
-  const c=r.chk&&r.chk.c; if(!c) return '';
-  const old = c==='wait' && r.date < ymdLocal(Date.now()), adm=S.me&&S.me.role==='admin', k=r.chk;
-  const sym = c==='ok'?'✅':c==='bad'||old?'⚠️':'⏳';
-  let t = c==='ok'?'الحساب مطابق':c==='bad'?(k.why==='check'?'الدين السابق أقل من حسابنا والقائمة ما بيها رصيد كلي يثبتها: راجع الأرقام':'مبلغ القائمة + الدين السابق ≠ الرصيد الكلي'):old?'الدين السابق أكثر من حسابنا: أكو قائمة ما انسجلت':'بانتظار قائمة سابقة';
-  if(adm && k.prev!=null) t+=` — الدين السابق ${fmtAmt(k.prev)}، الرصيد ${fmtAmt(k.bal)}${k.diff?`، الفرق ${fmtAmt(k.diff)}`:''}`;
-  return ` <span class="chk" title="${esc(t)}">${sym}</span>`;
+  const k=r.chk, c=k&&k.c; if(!c||!CHK_SYM[c]) return '';
+  const adm=S.me&&S.me.role==='admin';
+  const t = adm ? `حسابنا ${fmtAmt(k.ours)} · الدين الكلي بالقائمة ${fmtAmt(k.printed)}${k.diff?` · الفرق ${fmtAmt(k.diff)}`:''}` : '';
+  return ` <span class="chk"${t?` title="${esc(t)}"`:''}>${CHK_SYM[c]}</span>`;
 }
 function invDupOf(sup, no){ const k=invKey(no); return sup&&k ? S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k) : null; }
 function invDupCheck(){
@@ -995,33 +994,22 @@ function invDupCheck(){
   d.className='note err'; d.hidden=!dup && !big;
   d.innerHTML=(dup?`⛔ هذي القائمة مدخلة قبل: ${fD(dup.createdAt)} – ${esc(dup.createdBy||'')} · ${fmtAmt(dup.amount,dup.currency)}. ما تنحفظ مرة ثانية.`:'')
     + (big?`${dup?'<br>':''}⚠️ المبلغ أكثر من مليونين دينار. تأكد منه ويا القائمة.`:'');
-  invChkLine(n);
   const miss=[!sup&&'المذخر',!invKey($('invNo').value)&&'رقم القائمة',!$('invDate').value&&'التاريخ',!(n>0)&&'المبلغ'].filter(Boolean);
   $('invNeed').textContent = miss.length ? 'ناقص: '+miss.join('، ') : '';
   if(!S.invSaving) $('invSave').disabled = !!(miss.length || dup);
 }
-/* المطابقة الآنية: مبلغ القائمة + الدين السابق = الرصيد الكلي؟ الموظف يشوف الرمز بس */
 const numIn = id => { const v=toEn($(id).value).replace(/[,\s٬]/g,''); return v===''||!isFinite(+v) ? null : +v; };
-function invChkLine(n){
-  const el=$('invChk'), p=numIn('invPrev'), b=numIn('invBalT'), adm=S.me&&S.me.role==='admin';
-  if(p==null || b==null || !(n>0)){ el.hidden=true; return; }
-  const ok=Math.abs(n+p-b) <= 1;
-  el.hidden=false; el.className='note '+(ok?'ok':'err');
-  el.innerHTML = ok ? '✅ حساب القائمة مطابق' + (adm?` (${fmtAmt(n)} + ${fmtAmt(p)} = ${fmtAmt(b)})`:'')
-                    : '⚠️ حساب القائمة غير مطابق — راجع المبلغ ويا القائمة' + (adm?`<br>${fmtAmt(n)} + ${fmtAmt(p)} = ${fmtAmt(n+p)}، والمطبوع ${fmtAmt(b)} (الفرق ${fmtAmt(b-n-p)})`:'');
-}
-['invPrev','invBalT'].forEach(id=>$(id).addEventListener('input',invDupCheck));
 ['invSupplier','invNo','invDate','invAmount','invCur'].forEach(id=>{ $(id).addEventListener('change',invDupCheck); $(id).addEventListener('input',invDupCheck); });
 $('invAmount').addEventListener('blur',()=>{ const n=amtVal(); if(n>0) $('invAmount').value=n.toLocaleString('en-US',{maximumFractionDigits:2}); });
 function invReset(){
   S.invPages=[]; S.invRaw=''; invPagesRender(); invHint('','');
-  ['invNo','invDate','invAmount','invNote','invPrev','invBalT','invTime'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
+  ['invNo','invDate','invAmount','invNote','invBalT','invTime'].forEach(id=>$(id).value=''); $('invSupplier').value=''; $('invCur').value='IQD';
   invFields.forEach(id=>$(id).classList.remove('ai')); $('invDup').hidden=true; invDupCheck();
 }
 async function invSave(){
   const d={ supplier:$('invSupplier').value, invoiceNo:toEn($('invNo').value).trim(), date:$('invDate').value,
             amount:amtVal(), currency:$('invCur').value, note:$('invNote').value.trim(), pages:S.invPages.length, supplierRaw:S.invRaw||'',
-            prevDebt:numIn('invPrev'), balanceTotal:numIn('invBalT'), time:$('invTime').value };
+            prevDebt:null, balanceTotal:numIn('invBalT'), time:$('invTime').value };
   if(invDupOf(d.supplier, d.invoiceNo)){ invDupCheck(); return toast('هذي القائمة مدخلة قبل'); }
   if(!d.supplier){ toast('اختر المذخر'); return $('invSupplier').focus(); }
   if(!invKey(d.invoiceNo)){ toast('اكتب رقم القائمة'); return $('invNo').focus(); }
@@ -1034,7 +1022,7 @@ async function invSave(){
     const r=await call('addInvoice', S.token, d);
     if(r && r.dup){ toast(`هذي القائمة مدخلة قبل (${fD(r.at)} – ${r.by})`); await refresh(); return; }
     const ck=r&&r.chk&&r.chk.c;
-    invReset(); toast(ck==='ok'?'تم إدخال القائمة ✓ — الحساب مطابق ✅':ck==='wait'?'تم إدخال القائمة ✓ — ⏳ بانتظار قائمة سابقة':ck==='bad'?'تم إدخال القائمة ✓ — ⚠️ حساب القائمة غير مطابق':'تم إدخال القائمة ✓');
+    invReset(); toast('تم إدخال القائمة ✓' + (ck?' '+CHK_SYM[ck]:''));
     window.scrollTo({top:0,behavior:'smooth'}); invLoad();
   }catch(err){ fail(err); }
   finally{ S.invSaving=false; $('invSave').textContent='تأكيد الإدخال'; invDupCheck(); }
@@ -1066,7 +1054,8 @@ function invRender(){
       <div class="line2"><span>${esc(r.supplier)}</span><span>${r.date?r.date.split('-').reverse().join('/'):'—'}</span>${r.pages>1?`<span>${r.pages} صفحات</span>`:''}</div>
       <div class="line2"><span>أدخلها ${esc(r.createdBy||'')} ${fD(r.createdAt)}</span>${r.matched?`<span>✓ طابقها ${esc(r.matchedBy||'')} ${fD(r.matchedAt)}</span>`:''}</div>
       ${r.note?`<div class="line2"><span>${esc(r.note)}</span></div>`:''}
-      ${isAdmin && S.invEdit===r.id ? invEditor(r) : `<div class="line2">${isAdmin?`<button class="linkbtn" data-invedit="${r.id}">✏️ تعديل</button>`:''}${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button>`:''}</div>`}
+      ${isAdmin && S.invFix===r.id ? fixForm(r.id, r.chk) : ''}
+      ${isAdmin && S.invEdit===r.id ? invEditor(r) : `<div class="line2">${isAdmin&&r.chk&&(r.chk.c==='dec'||r.chk.c==='inc')&&S.invFix!==r.id?`<button class="linkbtn" data-invfix="${r.id}">${CHK_SYM[r.chk.c]} معالجة الفرق</button>`:''}${isAdmin?`<button class="linkbtn" data-invedit="${r.id}">✏️ تعديل</button>`:''}${!r.matched&&(isAdmin||r.createdByUser===S.me.username)?`<button class="linkbtn red" data-invdel="${r.id}">${S.confirm===r.id?'اضغط مرة ثانية لتأكيد الحذف':'حذف'}</button>`:''}</div>`}
     </div></div>`).join('')}</div>`;
 }
 ['iSupplier','iStatus','iFrom','iTo'].forEach(id=>$(id).onchange=invRender);
@@ -1091,13 +1080,33 @@ function invEditor(r){
   return `<div class="inv-edit" data-id="${r.id}">
     <div class="row"><label>رقم القائمة <input dir="ltr" data-f="invoiceNo" value="${esc(r.invoiceNo)}"></label><label>التاريخ <input type="date" data-f="date" value="${esc(r.date)}"></label></div>
     <div class="row"><label>المبلغ <input dir="ltr" inputmode="decimal" data-f="amount" value="${n0(r.amount)}"></label></div>
-    <div class="row"><label>الدين السابق <input dir="ltr" inputmode="decimal" data-f="prevDebt" value="${n0(r.prevDebt)}" placeholder="غير مطبوع"></label><label>الدين الكلي <input dir="ltr" inputmode="decimal" data-f="balanceTotal" value="${n0(r.balanceTotal)}" placeholder="غير مطبوع"></label></div>
-    <div class="hint">إذا القائمة بيها بس الدين الكلي الجديد، اترك الدين السابق فارغ.</div>
+    <div class="row"><label>الدين الكلي (بعد القائمة) <input dir="ltr" inputmode="decimal" data-f="balanceTotal" value="${n0(r.balanceTotal)}" placeholder="غير مطبوع"></label></div>
     <div class="line2"><button type="button" class="btn small" data-invsave="${r.id}">حفظ التعديل</button><button type="button" class="btn ghost small" data-invcancel="1">إلغاء</button></div>
   </div>`;
 }
+/* معالجة فرق قائمة (المدير): الفرق ينسجل حركة والرمز يصير ✅ */
+function fixForm(id, k){
+  const dec=k.c==='dec', opts=dec?['مردود','خصم','تسديد','أخرى']:['أخرى'];
+  return `<div class="inv-edit" data-fix="${id}">
+    <div class="fin-sub" style="margin:0 0 6px">حسابنا <b dir="ltr">${fmtAmt(k.ours)}</b> · الدين الكلي بالقائمة <b dir="ltr">${fmtAmt(k.printed)}</b><br>
+    الفرق <b dir="ltr">${fmtAmt(Math.abs(k.diff))}</b> ${dec?'نقص بالدين (مردود / خصم / تسديد)':'زيادة بالدين: إذا أكو قائمة ناقصة دخّلها وينحل لحاله'}</div>
+    <div class="row"><label>نوع المعالجة <select data-fk>${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>
+    <label>ملاحظة <input data-fn autocomplete="off" placeholder="مثلاً مردود كشف 12/20"></label></div>
+    <div class="line2"><button type="button" class="btn small" data-fixsave="${id}">تسجيل المعالجة</button><button type="button" class="btn ghost small" data-fixcancel="1">إلغاء</button></div>
+  </div>`;
+}
+async function fixSave(b, after){
+  const box=b.closest('[data-fix]'), kind=box.querySelector('[data-fk]').value, note=box.querySelector('[data-fn]').value.trim();
+  b.disabled=true;
+  try{ const r=await call('resolveInvoice', S.token, b.dataset.fixsave, kind, note); S.invFix=null;
+    toast(`تم تسجيل ${kind} ${fmtAmt(Math.abs(r.amount))} ✓`); await refresh(); await finLoad(true); after&&after(); }
+  catch(err){ fail(err); b.disabled=false; }
+}
 $('invList').addEventListener('click', async e => {
   const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.invfix){ S.invFix=b.dataset.invfix; invRender(); return; }
+  if(b.dataset.fixcancel){ S.invFix=null; invRender(); return; }
+  if(b.dataset.fixsave){ fixSave(b, invRender); return; }
   if(b.dataset.invedit){ S.invEdit=b.dataset.invedit; invRender(); return; }
   if(b.dataset.invcancel){ S.invEdit=null; invRender(); return; }
   if(b.dataset.invsave){
@@ -1605,23 +1614,22 @@ async function finLoad(force){
   S.finLoading=(async()=>{ try{ S.fin=await call('finance', S.token); S.finAt=Date.now(); finRender(); }catch(e){ if(!e.net) fail(e); } finally{ S.finLoading=null; } })();
   return S.finLoading;
 }
-const KIND={inv:'قائمة',pay:'تسديد',disc:'خصم / مردود',set:'تعديل الرصيد'};
+const KIND={inv:'قائمة',pay:'تسديد',adj:'معالجة',set:'تعديل الرصيد',open:'رصيد افتتاحي'};
 function finRender(){
   if(S.view==='facc') faccRender(); else if(S.view==='fpay') payRender();
 }
 function faccRender(){
   const F=S.fin;
   if(!F){ $('faccList').innerHTML='<div class="empty-state">جاري التحميل…</div>'; $('faccTotal').hidden=true; return; }
-  const list=[...F.suppliers].sort((a,b)=>(b.started-a.started)||(b.balance-a.balance)||a.supplier.localeCompare(b.supplier,'ar'));
+  const q=normAr($('faccSearch').value);
+  const list=[...F.suppliers].filter(x=>!q||normAr(x.supplier).includes(q)).sort((a,b)=>(b.started-a.started)||(b.balance-a.balance)||a.supplier.localeCompare(b.supplier,'ar'));
   $('faccList').innerHTML=list.map(x=>{
     const last=x.last, diff=last ? x.balance - last.bal : 0;
     const subs=[];
     if(!x.started) subs.push('ما بدأ حسابه بعد — يبدأ من أول قائمة تنضاف');
     if(last) subs.push(`آخر رصيد طبعه المذخر: <b dir="ltr">${fmtAmt(last.bal)}</b> (قائمة <span dir="ltr">${esc(last.no)}</span> · ${dmy(last.date)})`);
-    if(diff && Math.abs(diff)>2) subs.push(`الفرق عن آخر رصيد مطبوع: <b dir="ltr">${fmtAmt(diff)}</b> (حركات بعده)`);
-    if(x.discounts) subs.push(`خصم / مردود نزّله المذخر: <b dir="ltr">${fmtAmt(x.discounts)}</b>`);
-    if(x.waits) subs.push(`⚠️ ${x.waits} قائمة دينها السابق أكثر من حسابنا (قائمة ناقصة؟)`);
-    if(x.checks) subs.push(`⚠️ ${x.checks} قائمة تحتاج مراجعة أرقامها (افتح كشف الحركة)`);
+    if(diff && Math.abs(diff)>1) subs.push(`الفرق عن آخر دين كلي مطبوع: <b dir="ltr">${fmtAmt(diff)}</b>`);
+    if(x.dec||x.inc) subs.push(`${x.dec?`⚠️ ${x.dec} `:''}${x.inc?`⏳ ${x.inc} `:''}قائمة تحتاج معالجة (افتح كشف الحركة)`);
     const open=S.finOpen.has(x.supplier);
     return `<div class="fin-card">
       <div class="fin-head"><b>${esc(x.supplier)}</b><span class="fin-bal">${fmtAmt(x.balance)}</span></div>
@@ -1629,25 +1637,32 @@ function faccRender(){
       <div class="fin-acts"><button type="button" class="btn ghost small" data-led="${esc(x.supplier)}">${open?'إخفاء الكشف':'📄 كشف الحركة'}</button><button type="button" class="btn ghost small" data-setbal="${esc(x.supplier)}">✏️ تعديل الرصيد</button></div>
       ${open?ledTable(x):''}
     </div>`; }).join('') || '<div class="empty-state">ماكو مذاخر</div>';
-  $('faccTotal').hidden=false;
+  $('faccTotal').hidden=!!q;
   $('faccTotal').innerHTML=`<span>مجموع الدين الكلي</span><span>${fmtAmt(F.total)}</span>`;
 }
 function ledTable(x){
   if(!x.rows.length) return '<div class="fin-sub">ماكو حركة بعد.</div>';
-  const st={ok:'✅',start:'🔹 افتتاحي',wait:'⏳',bad:'⚠️',check:'⚠️ راجع'};
   return `<div style="overflow-x:auto"><table class="fin-led"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${
     [...x.rows].reverse().map(r=>{
-      const sign = r.k==='inv'?'+':r.k==='set'?'=':'−';
-      let note = esc(r.note||'');
-      if(r.k==='inv'){ note=`<span dir="ltr">${esc(r.no)}</span> ${r.c1===false?'⚠️ المبلغ + الدين السابق ≠ الرصيد':''} ${st[r.st]||''}`;
-        if(r.st==='wait') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أكثر من حسابنا بـ ${fmtAmt(r.diff)}`;
-        else if(r.st==='check') note+=` الدين السابق المطبوع ${fmtAmt(r.prev)} أقل من حسابنا بـ ${fmtAmt(r.diff)}، وما انقبل كخصم لأن الرصيد الكلي ما انقرا من القائمة`; else if(r.st==='start') note+=` (${fmtAmt(r.prev||0)})`; }
-      if(r.k==='pay' && r.no) note=`وصل <span dir="ltr">${esc(r.no)}</span> ${esc(r.note||'')}`;
-      return `<tr><td>${dmy(r.date)}</td><td>${KIND[r.k]}${note.trim()?`<div class="fin-sub" style="margin:2px 0 0">${note}</div>`:''}</td><td class="n">${sign} ${fmtAmt(r.amount)}</td><td class="n">${r.bal==null?'—':fmtAmt(r.bal)}</td></tr>`;
+      let what=KIND[r.k]||r.k, note='', sign='', amt=r.amount;
+      if(r.k==='inv'){ sign='+'; note=`<span dir="ltr">${esc(r.no)}</span> ${CHK_SYM[r.c]||''}`;
+        if(r.c==='dec'||r.c==='inc') note+=` الدين الكلي بالقائمة ${fmtAmt(r.printed)} · الفرق ${fmtAmt(Math.abs(r.diff))} <button type="button" class="linkbtn" data-fixled="${r.id}">معالجة</button>`; }
+      else if(r.k==='pay'){ sign='−'; note=[r.no?`وصل <span dir="ltr">${esc(r.no)}</span>`:'', r.inv?`معالجة قائمة <span dir="ltr">${esc(r.inv)}</span>`:'', esc(r.note||'')].filter(Boolean).join(' · '); }
+      else if(r.k==='adj'){ what=esc(r.kind||'معالجة'); sign=r.amount<0?'−':'+'; amt=Math.abs(r.amount);
+        note=[`قائمة <span dir="ltr">${esc(r.inv)}</span>`, esc(r.note||'')].filter(Boolean).join(' · ')+` <button type="button" class="linkbtn red" data-adjdel="${r.id}">حذف</button>`; }
+      else if(r.k==='set'){ sign='='; note=esc(r.note||''); }
+      else if(r.k==='open'){ sign=''; note=esc(r.note||''); }
+      const fx = S.ledFix===r.id && r.k==='inv' ? `<tr><td colspan="4">${fixForm(r.id,{c:r.c,diff:r.diff,printed:r.printed,ours:r.bal})}</td></tr>` : '';
+      return `<tr><td>${dmy(r.date)}</td><td>${what}${note.trim()?`<div class="fin-sub" style="margin:2px 0 0">${note}</div>`:''}</td><td class="n">${sign} ${fmtAmt(amt)}</td><td class="n">${r.bal==null?'—':fmtAmt(r.bal)}</td></tr>${fx}`;
     }).join('')}</tbody></table></div>`;
 }
 $('faccList').addEventListener('click', async e => {
   const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.fixled){ S.ledFix=b.dataset.fixled; faccRender(); return; }
+  if(b.dataset.fixcancel){ S.ledFix=null; faccRender(); return; }
+  if(b.dataset.fixsave){ S.ledFix=null; fixSave(b); return; }
+  if(b.dataset.adjdel){ if(!confirm('حذف هذي المعالجة؟ الفرق يرجع يطلع على القائمة.')) return;
+    try{ await call('deleteAdjust', S.token, b.dataset.adjdel); toast('انحذفت ✓'); await refresh(); await finLoad(true); }catch(err){ fail(err); } return; }
   if(b.dataset.led){ const s=b.dataset.led; S.finOpen.has(s)?S.finOpen.delete(s):S.finOpen.add(s); faccRender(); return; }
   if(b.dataset.setbal){
     const sup=b.dataset.setbal, x=S.fin.suppliers.find(y=>y.supplier===sup);
@@ -1658,6 +1673,7 @@ $('faccList').addEventListener('click', async e => {
     try{ await call('setBalance', S.token, sup, n, note); toast('تم تعديل الرصيد ✓'); await finLoad(true); }catch(err){ fail(err); }
   }
 });
+$('faccSearch').addEventListener('input', faccRender);
 /* ---- التسديد ---- */
 $('payDrop').onclick = () => $('payInput').click();
 $('payCam').onclick = e => { e.stopPropagation(); $('payInput').click(); };
