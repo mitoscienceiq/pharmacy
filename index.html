@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-28.1">
+<meta name="app-build" content="2026-12-28.2">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1189,14 +1189,44 @@ $('sPages').onclick = e => {
 };
 function sHint(cls,html){ const h=$('sHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
 function stmtReset(){ S.sPages=[]; S.stmt=null; sPagesRender(); sHint('',''); $('sOut').hidden=true; }
+/* ملفات الـ PDF النصية: نطلّع النص بالجهاز ونرسله بدل الملف (أسرع بكثير). الصفحة الممسوحة تتحول صورة */
+const PDFJS_BASE = 'https://mitoscienceiq.github.io/pharmacy/vendor/pdfjs/';
+let pdfjsP = null;
+function loadPdfjs(){ return pdfjsP || (pdfjsP = import(PDFJS_BASE + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs'; return m; }).catch(e => { pdfjsP = null; throw e; })); }
+const b64utf8 = s => { const b=new TextEncoder().encode(s); let r=''; for(let i=0;i<b.length;i+=0x8000) r+=String.fromCharCode.apply(null, b.subarray(i,i+0x8000)); return btoa(r); };
+async function pdfToPages(dataUrl){
+  const lib = await loadPdfjs();
+  const bin = atob(dataUrl.split(',')[1]), bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  const doc = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise, out = [];
+  for(let i=1; i<=doc.numPages; i++){
+    const pg = await doc.getPage(i), tc = await pg.getTextContent(), rows = [];
+    tc.items.forEach(it => { if(!it.str || !it.str.trim()) return; const y=Math.round(it.transform[5]);
+      let r=rows.find(r=>Math.abs(r.y-y)<=3); if(!r) rows.push(r={y,items:[]}); r.items.push({x:it.transform[4], s:it.str}); });
+    rows.sort((a,b)=>b.y-a.y);
+    const text = rows.map(r=>r.items.sort((a,b)=>a.x-b.x).map(t=>t.s).join('  ')).join('\n').normalize('NFKC')
+      .replace(/([\u0600-\u06FF]) {1,2}(?=[\u0600-\u06FF])/g,'$1');   // حروف عربية مقطّعة
+    if(text.replace(/\s/g,'').length >= 80) out.push('data:text/plain;charset=utf-8;base64,' + b64utf8(text));
+    else { const v1=pg.getViewport({scale:1}), v=pg.getViewport({scale:Math.min(2.2, 1600/v1.width)}), cv=document.createElement('canvas');
+      cv.width=v.width; cv.height=v.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise; out.push(cv.toDataURL('image/jpeg', .7)); }
+  }
+  return out;
+}
+async function expandPages(list){
+  const out=[];
+  for(const p of list){
+    if(/^data:application\/pdf/.test(p)){ try{ out.push(...await pdfToPages(p)); continue; }catch(e){ console.log('pdf.js', e); } }
+    out.push(p);
+  }
+  return out;
+}
 $('sSupplier').onchange = () => { if(S.stmt){ S.stmt=null; $('sOut').hidden=true; sHint('',''); } };
 $('sRead').onclick = async () => {
   const sup=$('sSupplier').value;
   if(!sup){ toast('اختر المذخر أولاً'); return $('sSupplier').focus(); }
   const btn=$('sRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
-  sHint('','جاري قراءة الكشف والمقارنة… (تاخذ ثواني)'); $('sOut').hidden=true;
+  sHint('','جاري قراءة الكشف والمقارنة…'); $('sOut').hidden=true;
   try{
-    const r=await call('analyzeStatement', S.token, S.sPages, sup);
+    const r=await call('analyzeStatement', S.token, await expandPages(S.sPages), sup);
     if(!r.ok){ sHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الصور واضحة وجرّب مرة ثانية.'); return; }
     if(!r.invoices.length){ sHint('err','ما لكيت قوائم بالكشف. تأكد إنه كشف حساب وإن الصور واضحة.'); return; }
     const ds=r.invoices.map(x=>x.date).filter(Boolean).sort();
@@ -1326,9 +1356,9 @@ $('rsRead').onclick = async () => {
   const sup=$('rsSupplier').value;
   if(!sup){ toast('اختر المذخر أولاً'); return $('rsSupplier').focus(); }
   const btn=$('rsRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
-  rsHint('','جاري قراءة كشف المردود والمطابقة… (تاخذ ثواني)'); $('rsOut').hidden=true;
+  rsHint('','جاري قراءة كشف المردود والمطابقة…'); $('rsOut').hidden=true;
   try{
-    const r=await call('analyzeReturnStatement', S.token, S.rsPages, sup);
+    const r=await call('analyzeReturnStatement', S.token, await expandPages(S.rsPages), sup);
     if(!r.ok){ rsHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الملف واضح وجرّب مرة ثانية.'); return; }
     if(!r.lines.length){ rsHint('err','ما لكيت مواد بالكشف. تأكد إنه كشف مردود وإن الملف واضح.'); return; }
     await refresh();
