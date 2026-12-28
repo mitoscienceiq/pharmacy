@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-28.2">
+<meta name="app-build" content="2026-12-28.3">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -110,7 +110,11 @@ td .thumb{width:40px;height:40px}
 .empty-state{text-align:center;color:var(--muted);padding:36px 12px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
 .empty-state b{display:block;color:var(--fg);font-family:var(--f-display);margin-bottom:4px}
 .lightbox{position:fixed;inset:0;background:rgb(0 0 0 / .85);display:grid;place-items:center;z-index:30;padding:20px}
-.lightbox img{max-height:90vh;max-width:100%;border-radius:8px}
+.lightbox img{max-height:90vh;max-width:100%;border-radius:8px;touch-action:pinch-zoom}
+.lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;width:46px;height:46px;border-radius:50%;border:0;background:rgb(255 255 255 / .92);color:#111;font-size:22px;font-weight:700;cursor:pointer;z-index:31}
+.fs-card{background:var(--surface);color:var(--fg);border-radius:16px;padding:20px;width:min(360px,92vw);text-align:center;line-height:1.7}
+.fs-acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.lb-msg{color:#fff;font-weight:600;font-size:1rem}
 .chip{background:var(--sunk);border-radius:999px;padding:3px 6px 3px 12px;font-size:.85rem;display:inline-flex;gap:6px;align-items:center}
 .chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -285,6 +289,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <div class="panel">
         <div class="hint">صوّر كشف المردود اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يطابقه ويا المردودات المسجلة. الكشف ما ينحفظ.</div>
         <label>المذخر <select id="rsSupplier"></select></label>
+        <div class="row"><label>فترة المطابقة: من <span class="hint">(اختياري)</span> <input type="date" id="rsRFrom"></label><label>إلى <span class="hint">(اختياري)</span> <input type="date" id="rsRTo"></label></div>
+        <div class="hint" style="margin:-4px 0 10px">إذا اخترت فترة، الأسطر والصفحات اللي برّاها تنهمل وما تنقرا.</div>
         <div class="photo-drop" id="rsDrop" style="cursor:default">
           <div class="ph"><b>📑 صفحات الكشف <span id="rsPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="rsCam">📷 تصوير صفحة</button><button type="button" id="rsGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
           <div class="inv-pages" id="rsPages"></div>
@@ -390,6 +396,8 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
       <div class="panel">
         <div class="hint">صوّر كشف الحساب اللي دزه المذخر أو ارفع ملف الـ PDF، والنظام يقارنه ويا القوائم المدخلة. الكشف ما ينحفظ.</div>
         <label>المذخر <select id="sSupplier"></select></label>
+        <div class="row"><label>فترة المطابقة: من <span class="hint">(اختياري)</span> <input type="date" id="sRFrom"></label><label>إلى <span class="hint">(اختياري)</span> <input type="date" id="sRTo"></label></div>
+        <div class="hint" style="margin:-4px 0 10px">إذا اخترت فترة، الأسطر والصفحات اللي برّاها تنهمل وما تنقرا.</div>
         <div class="photo-drop" id="sDrop" style="cursor:default">
           <div class="ph"><b>📑 صفحات الكشف <span id="sPgCount"></span></b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="sCam">📷 تصوير صفحة</button><button type="button" id="sGalBtn">📎 صور أو PDF</button></div><span class="hint">ملف PDF من الواتساب يرتفع كامل</span></div>
           <div class="inv-pages" id="sPages"></div>
@@ -510,7 +518,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 
 <button type="button" class="upd-bar" id="updBar" hidden>🔄 اكو تحديث جديد للتطبيق — اضغط هنا للتحديث</button>
 <div class="toast" id="toast" hidden></div>
-<div class="lightbox" id="lightbox" hidden><img id="lightImg" alt=""></div>
+<div class="lightbox" id="lightbox" hidden><button type="button" class="lb-x" id="lbX" aria-label="إغلاق">✕</button><div class="lb-msg" id="lbMsg" hidden></div><img id="lightImg" alt=""></div>
 
 <script>
 (() => {   // كل كود الصفحة داخل دالة حتى أسماءه ما تتعارض ويه سكربتات Google
@@ -790,11 +798,12 @@ function thumb(it){
 /* التكبير: المصغّرة تطلع فوراً، والصورة الكاملة تنزل وتبدّلها */
 document.addEventListener('click', async e => {
   const z=e.target.dataset&&e.target.dataset.zoom; if(!z||!S.photos[z]) return;
-  $('lightImg').src=S.full&&S.full[z]||S.photos[z]; $('lightbox').hidden=false;
+  $('lightImg').src=S.full&&S.full[z]||S.photos[z]; $('lightImg').hidden=false; $('lbMsg').hidden=true; $('lightbox').hidden=false;
   if(S.full&&S.full[z]) return;
   try{ const d=await call(z[0]==='x'?'getRxPhoto':'getPhoto', S.token, z.slice(2)); if(d){ (S.full=S.full||{})[z]=d; if(!$('lightbox').hidden) $('lightImg').src=d; } }catch(err){}
 });
-$('lightbox').onclick = () => $('lightbox').hidden=true;
+$('lightbox').onclick = e => { if(e.target.id!=='lightImg') closeLightbox(); };
+function closeLightbox(){ $('lightbox').hidden=true; $('lbMsg').hidden=true; }
 
 /* ---------- pending ---------- */
 function renderPending(){
@@ -943,7 +952,7 @@ $('invPages').onclick = e => {
   const x=e.target.dataset.pgx;
   if(x!=null){ S.invPages.splice(+x,1); invPagesRender(); return; }
   const i=e.target.dataset.pg;
-  if(i!=null){ $('lightImg').src=S.invPages[+i]; $('lightbox').hidden=false; }
+  if(i!=null){ $('lightImg').src=S.invPages[+i]; $('lightImg').hidden=false; $('lbMsg').hidden=true; $('lightbox').hidden=false; }
 };
 const invFields=['invSupplier','invNo','invDate','invAmount','invCur'];
 invFields.forEach(id=>$(id).addEventListener('input',()=>$(id).classList.remove('ai')));
@@ -1142,9 +1151,7 @@ $('iCsv').onclick = () => {
   const lines=[['المذخر','رقم القائمة','تاريخ القائمة','المبلغ الكلي','العملة','عدد الصفحات','ملاحظة','أدخلها','تاريخ الإدخال','مطابقة','طابقها','تاريخ المطابقة'].map(cell).join(',')]
     .concat(invFiltered().map(r=>[r.supplier,r.invoiceNo,r.date,r.amount,r.currency==='USD'?'دولار':'دينار',r.pages,r.note,r.createdBy,fDT(r.createdAt),r.matched?'نعم':'لا',r.matchedBy||'',r.matchedAt?fD(r.matchedAt):''].map(cell).join(',')));
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download=`قوائم-${$('iSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
+  deliverFile(blob, `قوائم-${$('iSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`);
 };
 
 /* ---------- مطابقة كشف المذخر ---------- */
@@ -1185,7 +1192,7 @@ $('sInput').onchange = async e => { await sAddFiles(e.target.files); e.target.va
 $('sGallery').onchange = async e => { await sAddFiles(e.target.files); e.target.value=''; };
 $('sPages').onclick = e => {
   const x=e.target.dataset.spgx; if(x!=null){ S.sPages.splice(+x,1); sPagesRender(); return; }
-  const i=e.target.dataset.spg; if(i!=null){ $('lightImg').src=S.sPages[+i]; $('lightbox').hidden=false; }
+  const i=e.target.dataset.spg; if(i!=null){ $('lightImg').src=S.sPages[+i]; $('lightImg').hidden=false; $('lbMsg').hidden=true; $('lightbox').hidden=false; }
 };
 function sHint(cls,html){ const h=$('sHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
 function stmtReset(){ S.sPages=[]; S.stmt=null; sPagesRender(); sHint('',''); $('sOut').hidden=true; }
@@ -1211,14 +1218,28 @@ async function pdfToPages(dataUrl){
   }
   return out;
 }
-async function expandPages(list){
-  const out=[];
+/* تواريخ الصفحة النصية: إذا كلها برّا الفترة، الصفحة ما تندز */
+function pageDates(dataUrl){
+  try{ const t=new TextDecoder().decode(Uint8Array.from(atob(dataUrl.split(',')[1]), c=>c.charCodeAt(0)));
+    const out=[]; t.replace(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d\d)\b|\b(20\d\d)[\/.-](\d{1,2})[\/.-](\d{1,2})\b/g,(m,d,mo,y,y2,mo2,d2)=>{
+      const Y=y||y2, M=+(mo||mo2), D=+(d||d2); if(M>=1&&M<=12&&D>=1&&D<=31) out.push(`${Y}-${String(M).padStart(2,'0')}-${String(D).padStart(2,'0')}`); });
+    return out; }catch(e){ return []; }
+}
+async function expandPages(list, from, to){
+  let out=[];
   for(const p of list){
     if(/^data:application\/pdf/.test(p)){ try{ out.push(...await pdfToPages(p)); continue; }catch(e){ console.log('pdf.js', e); } }
     out.push(p);
   }
+  if(from||to){
+    /* تاريخ الطباعة/الكشف بأول صفحة ما يكفي حتى ننطيها، فنعتمد على أكثر التواريخ */
+    const keep=out.filter(p=>{ if(!/^data:text/.test(p)) return true; const ds=pageDates(p); if(ds.length<2) return true;
+      return ds.some(d=>(!from||d>=from)&&(!to||d<=to)); });
+    if(keep.length) { out.skipped=out.length-keep.length; const sk=out.skipped; out=keep; out.skipped=sk; }
+  }
   return out;
 }
+const inRange=(d,from,to)=>!d||((!from||d>=from)&&(!to||d<=to));
 $('sSupplier').onchange = () => { if(S.stmt){ S.stmt=null; $('sOut').hidden=true; sHint('',''); } };
 $('sRead').onclick = async () => {
   const sup=$('sSupplier').value;
@@ -1226,13 +1247,17 @@ $('sRead').onclick = async () => {
   const btn=$('sRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
   sHint('','جاري قراءة الكشف والمقارنة…'); $('sOut').hidden=true;
   try{
-    const r=await call('analyzeStatement', S.token, await expandPages(S.sPages), sup);
+    const rf=$('sRFrom').value, rt=$('sRTo').value;
+    if(rf&&rt&&rf>rt){ sHint('err','تاريخ "من" لازم يكون قبل "إلى".'); return; }
+    const pages=await expandPages(S.sPages, rf, rt);
+    const r=await call('analyzeStatement', S.token, pages, sup, {from:rf, to:rt});
+    if(r.ok && (rf||rt)){ r.invoices=r.invoices.filter(x=>inRange(x.date,rf,rt)); r.returns=(r.returns||[]).filter(x=>inRange(x.date,rf,rt)); r.from=rf||r.from; r.to=rt||r.to; }
     if(!r.ok){ sHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الصور واضحة وجرّب مرة ثانية.'); return; }
-    if(!r.invoices.length){ sHint('err','ما لكيت قوائم بالكشف. تأكد إنه كشف حساب وإن الصور واضحة.'); return; }
+    if(!r.invoices.length){ sHint('err', rf||rt ? 'ما لكيت قوائم بالكشف ضمن الفترة اللي اخترتها.' : 'ما لكيت قوائم بالكشف. تأكد إنه كشف حساب وإن الصور واضحة.'); return; }
     const ds=r.invoices.map(x=>x.date).filter(Boolean).sort();
     S.stmt={ supplier:sup, rows:r.invoices, returns:r.returns||[], currency:r.currency };
     $('sFrom').value=r.from||ds[0]||''; $('sTo').value=r.to||ds[ds.length-1]||'';
-    sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('sFrom').value,$('sTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    sHint(r.warning?'':'ok', `انقرت ${r.invoices.length} قائمة من الكشف${r.returns&&r.returns.length?` و${r.returns.length} مردود`:''}${pages.skipped?` (انهملت ${pages.skipped} صفحة برّا الفترة)`:''}. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('sFrom').value,$('sTo').value)}${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
     await invLoad(); await ensureArchive('inv', $('sFrom').value, $('sTo').value);
     $('sOut').hidden=false; stmtRender();
   }catch(err){ sHint('err', esc(err.message||'صار خطأ')); }
@@ -1299,18 +1324,66 @@ td.n{width:22%}.ok{color:#0f6b55}.foot{margin-top:18px;color:#777;font-size:11px
 ${sec.length?sec.map(x=>`<h2>${e(x.title)} (${x.rows.length})</h2><table><thead><tr>${x.head.map(h=>`<th>${e(h)}</th>`).join('')}<th>ملاحظة الموظف</th></tr></thead><tbody>${x.rows.map(r=>`<tr>${r.map(c=>`<td>${e(c)}</td>`).join('')}<td class="n"></td></tr>`).join('')}</tbody></table>`).join(''):'<p class="ok"><b>كل البنود متطابقة ✓ ماكو ملاحظات.</b></p>'}
 <p class="foot">أُنشئ ${new Date().toLocaleString('en-GB')} – ${e(S.me?S.me.displayName:'')}. الكشف الأصلي ما ينحفظ بالنظام.</p></body></html>`;
 }
-function openNotes(fileBase, html){
-  const w=window.open('', '_blank');
-  if(w){ w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },400); return; }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})); a.download=fileBase+'.html';
-  document.body.appendChild(a); a.click(); a.remove(); toast('نزل الملف — افتحه واطبعه أو احفظه PDF');
+/* ملف PDF يتبنى بالجهاز (بدون ما نطلع من البرنامج)، وينشارك أو ينحفظ من قائمة المشاركة */
+const VEND = 'https://mitoscienceiq.github.io/pharmacy/vendor/';
+const loadScript = (src, g) => window[g] ? Promise.resolve(window[g]) : new Promise((res, rej) => {
+  const el=document.createElement('script'); el.src=src; el.onload=()=>window[g]?res(window[g]):rej(new Error(g)); el.onerror=()=>rej(new Error(src)); document.head.appendChild(el); });
+async function notesPdf(html){
+  await Promise.all([loadScript(VEND+'html-to-image.js','htmlToImage'), loadScript(VEND+'pdf-lib.min.js','PDFLib')]);
+  const d=new DOMParser().parseFromString(html,'text/html'); d.querySelectorAll('.bar').forEach(x=>x.remove());
+  const box=document.createElement('div'); box.dir='rtl';
+  box.style.cssText='position:fixed;left:-30000px;top:0;width:794px;background:#fff;color:#111';
+  box.innerHTML=[...d.querySelectorAll('style')].map(x=>x.outerHTML.replace(/(^|[}\s])body\{/g,'$1.npdf{')).join('')+`<div class="npdf" style="padding:28px">${d.body.innerHTML}</div>`;
+  document.body.appendChild(box);
+  try{
+    const cv=await htmlToImage.toCanvas(box,{pixelRatio:2,backgroundColor:'#fff',skipFonts:true,style:{position:'static',left:'0',top:'0'}});
+    const pdf=await PDFLib.PDFDocument.create(), W=cv.width, H=Math.round(W*297/210);
+    for(let y=0; y<cv.height; y+=H){
+      const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+      g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(cv,0,y,W,Math.min(H,cv.height-y),0,0,W,Math.min(H,cv.height-y));
+      const jpg=await (await fetch(c.toDataURL('image/jpeg',.85))).arrayBuffer();
+      const im=await pdf.embedJpg(jpg), pg=pdf.addPage([595.28,841.89]); pg.drawImage(im,{x:0,y:0,width:595.28,height:841.89});
+    }
+    return new Blob([await pdf.save()],{type:'application/pdf'});
+  } finally { box.remove(); }
+}
+function fileSheet(msg, actions){
+  let el=$('fileSheet');
+  if(!el){ el=document.createElement('div'); el.id='fileSheet'; el.className='lightbox'; el.innerHTML='<div class="fs-card"><div id="fsMsg"></div><div class="fs-acts" id="fsActs"></div></div>'; document.body.appendChild(el); }
+  $('fsMsg').innerHTML=msg; $('fsActs').innerHTML='';
+  (actions||[]).forEach(a=>{ const b=document.createElement('button'); b.type='button'; b.className='btn'+(a.ghost?' ghost':''); b.textContent=a.label; b.onclick=a.run; $('fsActs').appendChild(b); });
+  el.hidden=false; return el;
+}
+const closeSheet = () => { const el=$('fileSheet'); if(el) el.hidden=true; };
+function saveBlob(blob, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+}
+/* بالموبايل: قائمة المشاركة (واتساب / حفظ بالملفات) بدون ما نطلع من البرنامج. بالحاسبة: تنزيل مباشر */
+function deliverFile(blob, name){
+  const file=new File([blob], name, {type:blob.type});
+  if(navigator.canShare && navigator.canShare({files:[file]}) && matchMedia('(pointer:coarse)').matches)
+    fileSheet(`✅ الملف جاهز: <b dir="ltr">${esc(name)}</b>`, [
+      {label:'📤 مشاركة / حفظ', run: async()=>{ try{ await navigator.share({files:[file], title:name}); closeSheet(); }catch(e){} }},
+      {label:'✕ إغلاق', ghost:true, run:closeSheet} ]);
+  else { saveBlob(blob, name); toast('نزل الملف ✓'); }
+}
+async function openNotes(fileBase, html){
+  fileSheet('جاري تجهيز ملف الـ PDF…', [{label:'✕ إلغاء', ghost:true, run:closeSheet}]);
+  try{
+    const blob=await notesPdf(html); closeSheet(); deliverFile(blob, fileBase+'.pdf');
+  }catch(e){
+    console.log('notes pdf', e);
+    fileSheet('ما كدرت أسوي PDF. نزّل الملف وافتحه واطبعه أو احفظه PDF.', [
+      {label:'⬇️ تنزيل الملف', run: ()=>{ saveBlob(new Blob([html],{type:'text/html;charset=utf-8'}), fileBase+'.html'); closeSheet(); }},
+      {label:'✕ إغلاق', ghost:true, run:closeSheet} ]);
+  }
 }
 function notesCsv(fileBase, sections){
   const cell=v=>`"${String(v??'').replace(/"/g,'""')}"`, L=[];
   sections.filter(x=>x.rows.length).forEach(x=>{ L.push([x.title].map(cell).join(',')); L.push(x.head.concat(['ملاحظة الموظف']).map(cell).join(',')); x.rows.forEach(r=>L.push(r.map(cell).join(','))); L.push(''); });
   if(!L.length) L.push(cell('كل البنود متطابقة'));
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download=fileBase+'.csv';
-  document.body.appendChild(a); a.click(); a.remove();
+  deliverFile(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}), fileBase+'.csv');
 }
 function invNotes(){
   const c=stmtCompare(); if(!c) return null; const cur=S.stmt.currency;
@@ -1347,7 +1420,7 @@ $('rsGalBtn').onclick = () => $('rsGallery').click();
 ['rsInput','rsGallery'].forEach(id=>$(id).onchange = async e => { await addStmtFiles(S.rsPages, e.target.files, 10); rsPagesRender(); e.target.value=''; });
 $('rsPages').onclick = e => {
   const x=e.target.dataset.rspgx; if(x!=null){ S.rsPages.splice(+x,1); rsPagesRender(); return; }
-  const i=e.target.dataset.rspg; if(i!=null){ $('lightImg').src=S.rsPages[+i]; $('lightbox').hidden=false; }
+  const i=e.target.dataset.rspg; if(i!=null){ $('lightImg').src=S.rsPages[+i]; $('lightImg').hidden=false; $('lbMsg').hidden=true; $('lightbox').hidden=false; }
 };
 function rsHint(cls,html){ const h=$('rsHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
 function rsReset(){ S.rsPages=[]; S.rs=null; rsPagesRender(); rsHint('',''); $('rsOut').hidden=true; }
@@ -1358,14 +1431,18 @@ $('rsRead').onclick = async () => {
   const btn=$('rsRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
   rsHint('','جاري قراءة كشف المردود والمطابقة…'); $('rsOut').hidden=true;
   try{
-    const r=await call('analyzeReturnStatement', S.token, await expandPages(S.rsPages), sup);
+    const rf=$('rsRFrom').value, rt=$('rsRTo').value;
+    if(rf&&rt&&rf>rt){ rsHint('err','تاريخ "من" لازم يكون قبل "إلى".'); return; }
+    const pages=await expandPages(S.rsPages, rf, rt);
+    const r=await call('analyzeReturnStatement', S.token, pages, sup, {from:rf, to:rt});
+    if(r.ok && (rf||rt)){ r.lines=r.lines.filter(x=>inRange(x.date,rf,rt)); r.from=rf||r.from; r.to=rt||r.to; }
     if(!r.ok){ rsHint('err', r.reason==='no_key'?'القراءة التلقائية غير مفعّلة.':'ما كدرت أقرا الكشف. تأكد الملف واضح وجرّب مرة ثانية.'); return; }
-    if(!r.lines.length){ rsHint('err','ما لكيت مواد بالكشف. تأكد إنه كشف مردود وإن الملف واضح.'); return; }
+    if(!r.lines.length){ rsHint('err', rf||rt ? 'ما لكيت مواد بالكشف ضمن الفترة اللي اخترتها.' : 'ما لكيت مواد بالكشف. تأكد إنه كشف مردود وإن الملف واضح.'); return; }
     await refresh();
     const ds=r.lines.map(x=>x.date).filter(Boolean).sort();
     S.rs={ supplier:sup, lines:r.lines };
     $('rsFrom').value=r.from||ds[0]||''; $('rsTo').value=r.to||ds[ds.length-1]||'';
-    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('rsFrom').value,$('rsTo').value)}<br>المردود ينطابق إذا انسلّم لحد أسبوع قبل بداية الكشف، لأن المذخر ينزّله متأخر.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
+    rsHint(r.warning?'':'ok', `انقرت ${r.lines.length} مادة من الكشف${pages.skipped?` (انهملت ${pages.skipped} صفحة برّا الفترة)`:''} وانقارنت ويا ${r.checked} مردود مسجل وما منزّل. <b>راجع النتيجة</b> قبل التأشير.${periodNote($('rsFrom').value,$('rsTo').value)}<br>المردود ينطابق إذا انسلّم لحد أسبوع قبل بداية الكشف، لأن المذخر ينزّله متأخر.${r.warning?'<br>⚠️ '+esc(r.warning):''}`);
     $('rsOut').hidden=false; rsRender();
   }catch(err){ rsHint('err', esc(err.message||'صار خطأ')); }
   finally{ btn.textContent='قراءة الكشف والمطابقة'; btn.disabled=!S.rsPages.length; }
@@ -1498,9 +1575,7 @@ $('csvBtn').onclick = () => {
   const lines=[['المذخر','الايتم','العدد','سبب الإرجاع','رقم القائمة','ملاحظة','تاريخ الإضافة','أضافه','تاريخ التسليم','سلّمه','الحالة','تاريخ التنزيل من الحساب'].map(cell).join(',')]
     .concat(filtered().map(r=>[r.supplier,r.item,r.qty,r.reason,r.invoice,r.note,fD(r.createdAt),r.createdBy,r.deliveredAt?fDT(r.deliveredAt):'',dBy(r),stLbl[stOf(r)],r.creditedAt?fD(r.creditedAt):''].map(cell).join(',')));
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download=`مردودات-${$('rSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
+  deliverFile(blob, `مردودات-${$('rSupplier').value||'الكل'}-${new Date().toISOString().slice(0,10)}.csv`);
 };
 
 /* ---------- users ---------- */
@@ -1776,7 +1851,10 @@ function payRender(){
 $('payFilter').onchange = payRender;
 $('payList').addEventListener('click', async e => {
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.payimg){ const w=window.open('','_blank'); try{ const d=await call('getPayPhoto', S.token, b.dataset.payimg); if(w&&d) w.document.write(`<title>وصل</title><body style="margin:0;background:#111"><img src="${d}" style="max-width:100%;display:block;margin:auto">`); else if(w) w.close(); }catch(err){ if(w) w.close(); fail(err); } }
+  if(b.dataset.payimg){ /* الوصل ينفتح فوق البرنامج، ويا زر ✕ */
+    $('lightImg').removeAttribute('src'); $('lightImg').hidden=true; $('lbMsg').textContent='جاري تحميل الوصل…'; $('lbMsg').hidden=false; $('lightbox').hidden=false;
+    try{ const d=await call('getPayPhoto', S.token, b.dataset.payimg); if(d && !$('lightbox').hidden){ $('lightImg').src=d; $('lightImg').hidden=false; $('lbMsg').hidden=true; } else if(!d){ $('lbMsg').textContent='ما لكيت صورة الوصل'; } }
+    catch(err){ closeLightbox(); fail(err); } }
   if(b.dataset.paydel){ if(!confirm('حذف هذا التسديد؟ المبلغ يرجع على دين المذخر.')) return; try{ await call('deletePayment', S.token, b.dataset.paydel); toast('انحذف ✓'); await finLoad(true); }catch(err){ fail(err); } }
 });
 
