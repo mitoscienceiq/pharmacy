@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-26.1">
+<meta name="app-build" content="2026-12-28.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -538,15 +538,15 @@ function call(fn, ...args){
     [fn](...args));
   const url = 'https:' + '/' + '/script.google.com/macros/s/' + API_ID + '/exec';
   /* حد زمني لكل طلب حتى ما يبقى صافن، وإعادة محاولة وحدة لطلبات القراءة */
-  const slow = /^analyze/.test(fn), ms = slow ? 150000 : 30000, canRetry = READ_FNS.has(fn);
+  const slow = /^analyze/.test(fn), ms = slow ? 300000 : 30000, canRetry = READ_FNS.has(fn);   /* قراءة الكشوفات الطويلة ممكن تاخذ دقايق */
   const once = () => {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
     return fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect:'follow', signal: ac.signal })
-      .then(r => r.json(), e => { const x = new Error(ac.signal.aborted ? 'الاتصال بطيء وما وصل رد من الخادم، جرّب مرة ثانية' : 'ما كدرت أوصل للخادم، تأكد من الإنترنت'); x.net = true; throw x; })
+      .then(r => r.json(), e => { const x = new Error(ac.signal.aborted ? (slow ? 'القراءة طوّلت أكثر من 5 دقايق، جرّب مرة ثانية' : 'الاتصال بطيء وما وصل رد من الخادم، جرّب مرة ثانية') : 'ما كدرت أوصل للخادم، تأكد من الإنترنت'); x.net = true; x.slowRead = slow && ac.signal.aborted; throw x; })
       .finally(() => clearTimeout(t));
   };
   return once().catch(e => (e.net && canRetry) ? new Promise(r => setTimeout(r, 1500)).then(once) : Promise.reject(e))
-    .then(d => { netState(true); return d; }, e => { if(e.net) netState(false); throw e; })
+    .then(d => { netState(true); return d; }, e => { if(e.net && !e.slowRead) netState(false); throw e; })
     .catch(e => { throw e instanceof SyntaxError ? new Error('رد غريب من الخادم، جرّب مرة ثانية') : e; })
     .then(d => { if(d && d.ok) return d.result; throw callFail(d && d.error); });
 }
@@ -1193,7 +1193,7 @@ $('sSupplier').onchange = () => { if(S.stmt){ S.stmt=null; $('sOut').hidden=true
 $('sRead').onclick = async () => {
   const sup=$('sSupplier').value;
   if(!sup){ toast('اختر المذخر أولاً'); return $('sSupplier').focus(); }
-  const btn=$('sRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف…';
+  const btn=$('sRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
   sHint('','جاري قراءة الكشف والمقارنة… (تاخذ ثواني)'); $('sOut').hidden=true;
   try{
     const r=await call('analyzeStatement', S.token, S.sPages, sup);
@@ -1325,7 +1325,7 @@ $('rsSupplier').onchange = () => { if(S.rs){ S.rs=null; $('rsOut').hidden=true; 
 $('rsRead').onclick = async () => {
   const sup=$('rsSupplier').value;
   if(!sup){ toast('اختر المذخر أولاً'); return $('rsSupplier').focus(); }
-  const btn=$('rsRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف…';
+  const btn=$('rsRead'); btn.disabled=true; btn.textContent='جاري قراءة الكشف… (ممكن ياخذ دقيقة أو ثنتين)';
   rsHint('','جاري قراءة كشف المردود والمطابقة… (تاخذ ثواني)'); $('rsOut').hidden=true;
   try{
     const r=await call('analyzeReturnStatement', S.token, S.rsPages, sup);
