@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-28.3">
+<meta name="app-build" content="2026-12-29.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -146,7 +146,18 @@ nav.subtabs .count{font-size:.72rem}
 .fin-total span:last-child{direction:ltr}
 .inv-edit{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
 .inv-edit .line2{gap:8px}.inv-edit .btn{width:auto}
-.chk{font-size:.95rem;margin-inline-start:4px;cursor:default}
+.chk{font-size:.95rem;margin-inline-start:4px;cursor:default}span.chk[data-c]{cursor:pointer}
+.sup-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;font:inherit;color:var(--fg);cursor:pointer;text-align:right}
+.sup-row.warn{background:var(--pending-soft);border-color:var(--pending)}
+.sup-row .amt{direction:ltr;font-weight:800;white-space:nowrap}
+.sup-big{font-size:1.6rem;font-weight:800;color:var(--accent);direction:ltr;text-align:right;margin:2px 0 12px}
+.sup-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.fix-box{background:var(--pending-soft);border:1px solid var(--pending);border-radius:var(--r);padding:10px 12px;margin-bottom:14px}
+.fix-row{padding:8px 0;border-top:1px solid var(--line)}.fix-row:first-of-type{border-top:0}
+.fix-row .fin-acts .btn{min-width:64px}
+.mv{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.mv-amt{direction:ltr;white-space:nowrap;font-weight:700}.mv-amt.minus{color:var(--accent)}
+.mv .fin-acts{margin-top:4px}
 .more-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin:16px 0 8px;text-align:center}
 .more-row .btn{width:auto;padding:9px 18px}
 @media (max-width:440px){nav.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:1 0 auto;white-space:nowrap;font-size:.72rem;padding:7px 3px;gap:2px;letter-spacing:-.01em}nav.tabs button.gear{flex:0 0 34px;padding:7px 0}nav.tabs .count{padding:0 5px}}
@@ -237,10 +248,6 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <button data-view="rx">الوصفات <span class="count" id="rxCount" hidden>0</span></button>
     <button data-view="fin" id="finTab" hidden>💰 المالية</button>
     <button data-view="settings" class="gear" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-  </nav>
-  <nav class="subtabs" id="finTabs" hidden>
-    <button data-sub="facc" class="on">📒 كشف الحساب</button>
-    <button data-sub="fpay">💵 تسديد</button>
   </nav>
   <nav class="subtabs" id="retTabs" hidden>
     <button data-sub="add" class="on">➕ إضافة</button>
@@ -447,39 +454,51 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
   </section>
 
   <section id="view-facc" hidden>
-    <div class="hint" id="faccNote" style="margin-bottom:10px">✅ مطابق · ⚠️ حسابنا أكبر من الدين الكلي بالقائمة · ⏳ حسابنا أصغر. الرصيد الافتتاحي = الدين الكلي بأول قائمة − مبلغها.</div>
-    <label>🔎 بحث عن مذخر <input type="search" id="faccSearch" autocomplete="off" placeholder="اسم المذخر"></label>
-    <div id="faccList"><div class="empty-state">جاري التحميل…</div></div>
-    <div class="fin-total" id="faccTotal" hidden></div>
-  </section>
-
-  <section id="view-fpay" hidden>
-    <form class="panel" id="payForm">
-      <div class="photo-drop" id="payDrop" tabindex="0">
-        <div class="ph" id="payPh"><b>🧾 صورة الوصل</b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="payCam">📷 الكاميرا</button><button type="button" id="payGalBtn">🖼️ من الهاتف</button></div><span class="hint">تنحفظ بأصغر حجم</span></div>
-        <img id="payPreview" alt="" hidden>
-        <button type="button" class="photo-x" id="payClear" aria-label="إلغاء الصورة" title="إلغاء الصورة" hidden>✕</button>
+    <div id="faccMain">
+      <div class="fin-total" id="faccTotal" hidden></div>
+      <label>🔎 بحث عن مذخر <input type="search" id="faccSearch" autocomplete="off" placeholder="اسم المذخر"></label>
+      <div id="faccList"><div class="empty-state">جاري التحميل…</div></div>
+    </div>
+    <div id="faccSup" hidden>
+      <button type="button" class="linkbtn" id="supBack" style="text-decoration:none;font-size:.95rem;margin-bottom:8px">→ رجوع للمذاخر</button>
+      <div id="supHead"></div>
+      <div class="sup-btns"><button type="button" class="btn" id="supPay">💵 تسديد</button><button type="button" class="btn ghost" id="supSet">✏️ تصحيح الرصيد</button></div>
+      <div id="payBox" hidden>
+      <form class="panel" id="payForm">
+        <h3 id="payTitle" style="margin:0 0 8px">💵 تسديد جديد</h3>
+        <div id="payPhotoPart">
+        <div class="photo-drop" id="payDrop" tabindex="0">
+          <div class="ph" id="payPh"><b>🧾 صورة الوصل</b><div class="pc-hint">💻 بالحاسبة: الصق الصورة <kbd dir="ltr">Ctrl+V</kbd> أو اسحبها وأفلتها هنا</div><div class="src-btns"><button type="button" id="payCam">📷 الكاميرا</button><button type="button" id="payGalBtn">🖼️ من الهاتف</button></div><span class="hint">تنحفظ بأصغر حجم</span></div>
+          <img id="payPreview" alt="" hidden>
+          <button type="button" class="photo-x" id="payClear" aria-label="إلغاء الصورة" title="إلغاء الصورة" hidden>✕</button>
+        </div>
+        <input type="file" id="payInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="payGallery" accept="image/*" hidden>
+        <button type="button" class="btn ghost" id="payRead" disabled>استخراج المعلومات من الوصل</button>
+        </div>
+        <div class="note" id="payHint" hidden></div>
+        <label id="paySupLbl">المذخر <select id="paySupplier"></select></label>
+        <div class="row">
+          <label>المبلغ الكلي <span class="hint">(قبل الخصم)</span> <input type="text" id="payGross" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="إذا ماكو خصم اتركه"></label>
+          <label>الخصم % <input type="text" id="payPct" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        </div>
+        <div class="row">
+          <label>المبلغ المسدد <input type="text" id="payAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+          <label>تاريخ التسديد <input type="date" id="payDate"></label>
+        </div>
+        <div class="hint" id="payCalc"></div>
+        <div class="row">
+          <label>رقم الوصل <span class="hint">(اختياري)</span> <input type="text" id="payNo" dir="ltr" autocomplete="off"></label>
+          <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="payNote" autocomplete="off"></label>
+        </div>
+        <div class="note err" id="payDup" hidden></div>
+        <div class="hint" id="payNeed"></div>
+        <button class="btn" id="paySave" disabled>تأكيد التسديد</button>
+        <button type="button" class="btn ghost" id="payCancel" style="margin-top:8px">إلغاء</button>
+      </form>
       </div>
-      <input type="file" id="payInput" accept="image/*" capture="environment" hidden>
-      <input type="file" id="payGallery" accept="image/*" hidden>
-      <button type="button" class="btn ghost" id="payRead" disabled>استخراج المعلومات من الوصل</button>
-      <div class="note" id="payHint" hidden></div>
-      <label>المذخر <select id="paySupplier"></select></label>
-      <div class="row">
-        <label>المبلغ المسدد <input type="text" id="payAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-        <label>تاريخ التسديد <input type="date" id="payDate"></label>
-      </div>
-      <div class="row">
-        <label>رقم الوصل <span class="hint">(اختياري)</span> <input type="text" id="payNo" dir="ltr" autocomplete="off"></label>
-        <label>ملاحظة <span class="hint">(اختياري)</span> <input type="text" id="payNote" autocomplete="off"></label>
-      </div>
-      <div class="note err" id="payDup" hidden></div>
-      <div class="hint" id="payNeed"></div>
-      <button class="btn" id="paySave" disabled>تأكيد التسديد</button>
-    </form>
-    <h3 style="margin:20px 0 8px">التسديدات</h3>
-    <div class="row"><label>المذخر <select id="payFilter"></select></label></div>
-    <div id="payList"></div>
+      <div id="supBody"></div>
+    </div>
   </section>
 
   <section id="view-settings" hidden>
@@ -564,7 +583,7 @@ function netState(ok){
   if(!ok) $('netMsg').textContent = '⚠️ ماكو اتصال بالخادم' + (S.syncAt ? ' — المعروض من آخر تحديث ' + agoText(S.syncAt) : '');
 }
 const agoText = t => { const m=Math.round((Date.now()-t)/60000); return m<1?'قبل لحظات':m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.round(m/60)} ساعة`:`بتاريخ ${new Date(t).toLocaleDateString('en-GB')}`; };
-function toast(m){ const t=$('toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,2800); }
+function toast(m,ms){ const t=$('toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,ms||2800); }
 const fail = e => toast(e.message || 'صار خطأ');
 
 /* ---------- login ---------- */
@@ -598,7 +617,7 @@ $('syncBtn').onclick = () => refresh();
 setInterval(syncInfo, 60000);
 async function enter(){
   $('loginView').hidden=true; $('appView').hidden=false;
-  const c=cacheGet(), v=store.get('rt-view'), view=['add','pending','report','rx','inv','settings','facc','fpay'].includes(v) ? v : 'add';
+  const c=cacheGet(), v=store.get('rt-view'), view=['add','pending','report','rx','inv','settings','facc'].includes(v) ? v : v==='fpay' ? 'facc' : 'add';
   if(c){ S.syncAt=c.at; applyData(c.data); setView(view, true); }
   else $('banner').innerHTML='<div class="note">جاري التحميل…</div>';
   await refresh();
@@ -660,18 +679,18 @@ window.addEventListener('offline', () => netState(false));
 /* ---------- tabs ---------- */
 /* التبويبات الرئيسية: القوائم، المردود (إضافة/تسليم/الكشف)، الوصفات، الإعدادات */
 const RET_SUBS=['add','pending','report'];
-const FIN_SUBS=['facc','fpay'];
+const FIN_SUBS=['facc'];
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
 document.querySelectorAll('nav.subtabs button').forEach(b => b.onclick = () => setView(b.dataset.sub));
 function setView(v, noSync){
   if(v==='ret') v=store.get('rt-sub')||'add';
-  if(v==='fin') v=store.get('rt-fsub')||'facc';
+  if(v==='fin' || v==='fpay') v='facc';
   if(FIN_SUBS.includes(v) && !(S.me && S.me.role==='admin')) v='add';
   const isRet=RET_SUBS.includes(v), isFin=FIN_SUBS.includes(v);
-  if(isRet) store.set('rt-sub', v); if(isFin) store.set('rt-fsub', v);
+  if(isRet) store.set('rt-sub', v);
   S.view=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===(isRet?'ret':isFin?'fin':v)));
-  $('retTabs').hidden=!isRet; $('finTabs').hidden=!isFin; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
-  ['add','pending','report','rx','inv','settings','facc','fpay'].forEach(x => $('view-'+x).hidden = x!==v);
+  $('retTabs').hidden=!isRet; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
+  ['add','pending','report','rx','inv','settings','facc'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
   render(); rxRender(); invRender();
   if(isFin){ finRender(); finLoad(); }
@@ -994,8 +1013,15 @@ function chkBadge(r){
   const k=r.chk, c=k&&k.c; if(!c||!CHK_SYM[c]) return '';
   const adm=S.me&&S.me.role==='admin';
   const t = adm ? `حسابنا ${fmtAmt(k.ours)} · الدين الكلي بالقائمة ${fmtAmt(k.printed)}${k.diff?` · الفرق ${fmtAmt(k.diff)}`:''}` : '';
-  return ` <span class="chk"${t?` title="${esc(t)}"`:''}>${CHK_SYM[c]}</span>`;
+  return chkSpan(c, t);
 }
+/* الدوسة على الرمز تشرح معناه */
+const CHK_TIP={ok:'✅ القائمة مطابقة لحساب المذخر',
+  inc:'⏳ دين المذخر أكثر من حسابنا: يمكن اكو قائمة قبلها ما تدخلت. دخّلها وتنحل لحالها',
+  dec:'⚠️ دين المذخر أقل من حسابنا: يمكن مردود أو خصم أو تسديد. المدير يعالجها من المالية'};
+const chkSpan=(c,t)=>` <span class="chk" data-c="${c}" role="button" tabindex="0"${t?` title="${esc(t)}"`:''}>${CHK_SYM[c]}</span>`;
+document.addEventListener('click', e=>{ const k=e.target.closest&&e.target.closest('span.chk[data-c]'); if(k){ e.stopPropagation(); toast(CHK_TIP[k.dataset.c], 6000); } }, true);
+document.addEventListener('keydown', e=>{ const k=e.target.closest&&e.target.closest('span.chk[data-c]'); if(k&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); toast(CHK_TIP[k.dataset.c], 6000); } });
 function invDupOf(sup, no){ const k=invKey(no); return sup&&k ? S.inv.find(r=>r.supplier===sup&&invKey(r.invoiceNo)===k) : null; }
 function invDupCheck(){
   const sup=$('invSupplier').value, d=$('invDup'), dup=invDupOf(sup, $('invNo').value);
@@ -1095,10 +1121,10 @@ function invEditor(r){
 }
 /* معالجة فرق قائمة (المدير): الفرق ينسجل حركة والرمز يصير ✅ */
 function fixForm(id, k){
-  const dec=k.c==='dec', opts=dec?['مردود','خصم','تسديد','أخرى']:['أخرى'];
+  const dec=k.c==='dec', opts=dec?['مردود','خصم','تسديد','تجاهل']:['تجاهل'];
   return `<div class="inv-edit" data-fix="${id}">
     <div class="fin-sub" style="margin:0 0 6px">حسابنا <b dir="ltr">${fmtAmt(k.ours)}</b> · الدين الكلي بالقائمة <b dir="ltr">${fmtAmt(k.printed)}</b><br>
-    الفرق <b dir="ltr">${fmtAmt(Math.abs(k.diff))}</b> ${dec?'نقص بالدين (مردود / خصم / تسديد)':'زيادة بالدين: إذا أكو قائمة ناقصة دخّلها وينحل لحاله'}</div>
+    الفرق <b dir="ltr">${fmtAmt(Math.abs(k.diff))}</b> ${dec?'نقص بالدين (مردود / خصم / تسديد)':'زيادة بالدين: إذا أكو قائمة ناقصة دخّلها وينحل لحاله. "تجاهل" يقبل رقم المذخر'}</div>
     <div class="row"><label>نوع المعالجة <select data-fk>${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>
     <label>ملاحظة <input data-fn autocomplete="off" placeholder="مثلاً مردود كشف 12/20"></label></div>
     <div class="line2"><button type="button" class="btn small" data-fixsave="${id}">تسجيل المعالجة</button><button type="button" class="btn ghost small" data-fixcancel="1">إلغاء</button></div>
@@ -1648,7 +1674,7 @@ const DROP = {
   photoDrop:{ view:'add', pdf:false, take: fs => $('photoInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   rxDrop:   { view:'rx',  pdf:false, take: fs => $('rxInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   invDrop:  { view:'inv', pdf:false, take: fs => invAddFiles(fs) },
-  payDrop:  { view:'fpay', pdf:false, take: fs => $('payInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
+  payDrop:  { view:'facc', pdf:false, box:'payPhotoPart', boxes:['faccSup','payBox'], take: fs => $('payInput').onchange({ target:{ files:[fs[0]], value:'' } }) },
   sDrop:    { view:'inv', pdf:true,  box:'stmtBox', take: fs => sAddFiles(fs) },
   rsDrop:   { view:'report', pdf:true, box:'rsBox', take: async fs => { await addStmtFiles(S.rsPages, fs, 10); rsPagesRender(); } }
 };
@@ -1662,7 +1688,7 @@ function dropFiles(id, list){
 }
 /* أي خانة صورة ظاهرة هسه؟ */
 function activeDrop(){
-  const vis=Object.keys(DROP).filter(id=>{ const z=DROP[id]; return S.view===z.view && !(z.box && $(z.box).hidden) && (!z.box || $(z.box).open); });
+  const vis=Object.keys(DROP).filter(id=>{ const z=DROP[id]; return S.view===z.view && (!z.box || (!$(z.box).hidden && $(z.box).open!==false)) && (z.boxes||[]).every(b=>!$(b).hidden); });
   if(vis.includes(S.lastDrop)) return S.lastDrop;
   return vis.find(id=>DROP[id].box) || vis[0] || null;   // إذا قسم المطابقة مفتوح، يروح له
 }
@@ -1710,8 +1736,10 @@ $('suppList').addEventListener('click', async e => {
   catch(err){ fail(err); }
 }, true);
 
-/* ---------- القسم المالي (للمدير): كشف الحساب والتسديد ---------- */
-S.fin=null; S.payPhoto=null; S.finOpen=new Set();
+/* ---------- القسم المالي (للمدير) ----------
+ * الشاشة الأولى: مجموع الدين وقائمة المذاخر (الاسم · الدين · رمز).
+ * الدوسة على مذخر: دينه، زر تسديد وتصحيح الرصيد، "يحتاج معالجة"، والحركات مثل كشف البنك. */
+S.fin=null; S.payPhoto=null; S.finSup=null; S.payEdit=null;
 async function finLoad(force){
   if(!(S.me&&S.me.role==='admin')) return;
   if(S.finLoading) return S.finLoading;
@@ -1719,67 +1747,111 @@ async function finLoad(force){
   S.finLoading=(async()=>{ try{ S.fin=await call('finance', S.token); S.finAt=Date.now(); finRender(); }catch(e){ if(!e.net) fail(e); } finally{ S.finLoading=null; } })();
   return S.finLoading;
 }
-const KIND={inv:'قائمة',pay:'تسديد',adj:'معالجة',set:'تعديل الرصيد',open:'رصيد افتتاحي'};
-function finRender(){
-  if(S.view==='facc') faccRender(); else if(S.view==='fpay') payRender();
-}
+function finRender(){ if(S.view==='facc') faccRender(); }
+const supSym = x => !x.started ? '' : x.dec ? '⚠️' : x.inc ? '⏳' : '✅';
 function faccRender(){
-  const F=S.fin;
+  const F=S.fin, inSup=!!S.finSup;
+  $('faccMain').hidden=inSup; $('faccSup').hidden=!inSup;
+  if(inSup) return supRender();
   if(!F){ $('faccList').innerHTML='<div class="empty-state">جاري التحميل…</div>'; $('faccTotal').hidden=true; return; }
+  $('faccTotal').hidden=false;
+  $('faccTotal').innerHTML=`<span>مجموع الدين الكلي</span><span>${fmtAmt(F.total)}</span>`;
   const q=normAr($('faccSearch').value);
   const list=[...F.suppliers].filter(x=>!q||normAr(x.supplier).includes(q)).sort((a,b)=>(b.started-a.started)||(b.balance-a.balance)||a.supplier.localeCompare(b.supplier,'ar'));
-  $('faccList').innerHTML=list.map(x=>{
-    const last=x.last, diff=last ? x.balance - last.bal : 0;
-    const subs=[];
-    if(!x.started) subs.push('ما بدأ حسابه بعد — يبدأ من أول قائمة تنضاف');
-    if(last) subs.push(`آخر رصيد طبعه المذخر: <b dir="ltr">${fmtAmt(last.bal)}</b> (قائمة <span dir="ltr">${esc(last.no)}</span> · ${dmy(last.date)})`);
-    if(diff && Math.abs(diff)>1) subs.push(`الفرق عن آخر دين كلي مطبوع: <b dir="ltr">${fmtAmt(diff)}</b>`);
-    if(x.dec||x.inc) subs.push(`${x.dec?`⚠️ ${x.dec} `:''}${x.inc?`⏳ ${x.inc} `:''}قائمة تحتاج معالجة (افتح كشف الحركة)`);
-    const open=S.finOpen.has(x.supplier);
-    return `<div class="fin-card">
-      <div class="fin-head"><b>${esc(x.supplier)}</b><span class="fin-bal">${fmtAmt(x.balance)}</span></div>
-      ${subs.length?`<div class="fin-sub">${subs.join('<br>')}</div>`:''}
-      <div class="fin-acts"><button type="button" class="btn ghost small" data-led="${esc(x.supplier)}">${open?'إخفاء الكشف':'📄 كشف الحركة'}</button><button type="button" class="btn ghost small" data-setbal="${esc(x.supplier)}">✏️ تعديل الرصيد</button></div>
-      ${open?ledTable(x):''}
-    </div>`; }).join('') || '<div class="empty-state">ماكو مذاخر</div>';
-  $('faccTotal').hidden=!!q;
-  $('faccTotal').innerHTML=`<span>مجموع الدين الكلي</span><span>${fmtAmt(F.total)}</span>`;
+  $('faccList').innerHTML=list.map(x=>`<button type="button" class="sup-row${x.dec||x.inc?' warn':''}" data-sup="${esc(x.supplier)}">
+      <span>${esc(x.supplier)}${x.started?'':' <span class="hint">(ما بدأ حسابه)</span>'}</span>
+      <span style="display:flex;gap:8px;align-items:center"><span class="amt">${fmtAmt(x.balance)}</span><span>${supSym(x)}</span></span>
+    </button>`).join('') || '<div class="empty-state">ماكو مذاخر</div>';
 }
-function ledTable(x){
-  if(!x.rows.length) return '<div class="fin-sub">ماكو حركة بعد.</div>';
-  return `<div style="overflow-x:auto"><table class="fin-led"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>${
-    [...x.rows].reverse().map(r=>{
-      let what=KIND[r.k]||r.k, note='', sign='', amt=r.amount;
-      if(r.k==='inv'){ sign='+'; note=`<span dir="ltr">${esc(r.no)}</span> ${CHK_SYM[r.c]||''}`;
-        if(r.c==='dec'||r.c==='inc') note+=` الدين الكلي بالقائمة ${fmtAmt(r.printed)} · الفرق ${fmtAmt(Math.abs(r.diff))} <button type="button" class="linkbtn" data-fixled="${r.id}">معالجة</button>`; }
-      else if(r.k==='pay'){ sign='−'; note=[r.no?`وصل <span dir="ltr">${esc(r.no)}</span>`:'', r.inv?`معالجة قائمة <span dir="ltr">${esc(r.inv)}</span>`:'', esc(r.note||'')].filter(Boolean).join(' · '); }
-      else if(r.k==='adj'){ what=esc(r.kind||'معالجة'); sign=r.amount<0?'−':'+'; amt=Math.abs(r.amount);
-        note=[`قائمة <span dir="ltr">${esc(r.inv)}</span>`, esc(r.note||'')].filter(Boolean).join(' · ')+` <button type="button" class="linkbtn red" data-adjdel="${r.id}">حذف</button>`; }
-      else if(r.k==='set'){ sign='='; note=esc(r.note||''); }
-      else if(r.k==='open'){ sign=''; note=esc(r.note||''); }
-      const fx = S.ledFix===r.id && r.k==='inv' ? `<tr><td colspan="4">${fixForm(r.id,{c:r.c,diff:r.diff,printed:r.printed,ours:r.bal})}</td></tr>` : '';
-      return `<tr><td>${dmy(r.date)}</td><td>${what}${note.trim()?`<div class="fin-sub" style="margin:2px 0 0">${note}</div>`:''}</td><td class="n">${sign} ${fmtAmt(amt)}</td><td class="n">${r.bal==null?'—':fmtAmt(r.bal)}</td></tr>${fx}`;
-    }).join('')}</tbody></table></div>`;
+$('faccSearch').addEventListener('input', faccRender);
+$('faccList').addEventListener('click', e => {
+  const b=e.target.closest('[data-sup]'); if(!b) return;
+  S.finSup=b.dataset.sup; payClose(); faccRender(); window.scrollTo(0,0);
+});
+$('supBack').onclick = () => { S.finSup=null; payClose(); faccRender(); };
+const curSup = () => S.fin && S.fin.suppliers.find(y=>y.supplier===S.finSup);
+const payById = id => (S.fin&&S.fin.payments||[]).find(p=>p.id===id);
+const adjName = k => k==='تجاهل' ? 'تجاهل فرق' : (k||'معالجة');
+function supRender(){
+  const x=curSup();
+  $('supHead').innerHTML=`<div style="font-size:1.1rem;font-weight:800">${esc(S.finSup)}</div><div class="sup-big">${x?fmtAmt(x.balance):'—'}</div>`;
+  if(!S.fin){ $('supBody').innerHTML='<div class="empty-state">جاري التحميل…</div>'; return; }
+  if(!x){ $('supBody').innerHTML='<div class="empty-state">ماكو حساب لهذا المذخر</div>'; return; }
+  const need=x.rows.filter(r=>r.k==='inv'&&(r.c==='dec'||r.c==='inc'));
+  const fix = need.length ? `<div class="fix-box"><b style="color:var(--pending)">يحتاج معالجة (${need.length})</b>${need.map(r=>{
+      const d=fmtAmt(Math.abs(r.diff)), dec=r.c==='dec';
+      const kinds=dec?['مردود','خصم','تسديد','تجاهل']:['تجاهل'];
+      return `<div class="fix-row"><div>${CHK_SYM[r.c]} قائمة <span dir="ltr">${esc(r.no)}</span> (${dmy(r.date)}): ${dec
+        ?`دين المذخر <b>أقل</b> من حسابنا بـ <b dir="ltr">${d}</b>. مردود، خصم، لو تسديد؟`
+        :`دين المذخر <b>أكثر</b> من حسابنا بـ <b dir="ltr">${d}</b>. يمكن اكو قائمة قبلها ما تدخلت: دخّلها وتنحل لحالها.`}</div>
+        <div class="fin-acts">${kinds.map(k=>`<button type="button" class="btn ghost small" data-quick="${r.id}" data-kind="${k}" data-amt="${d}" data-no="${esc(r.no)}">${k}</button>`).join('')}</div></div>`; }).join('')}</div>` : '';
+  const mv = x.rows.length ? [...x.rows].reverse().map(r=>{
+    let what='', sign='', cls='', amt=r.amount; const acts=[];
+    if(r.k==='inv'){ what=`قائمة <span dir="ltr">${esc(r.no)}</span>${r.c?chkSpan(r.c):''}`; sign='+'; }
+    else if(r.k==='pay'){ sign='−'; cls=' minus';
+      what='تسديد'+(r.no?` · وصل <span dir="ltr">${esc(r.no)}</span>`:'');
+      if(r.paid && Math.abs(r.paid-r.amount)>0.5) what+=`<div class="fin-sub" style="margin:0">المسدد <b dir="ltr">${fmtAmt(r.paid)}</b>${r.pct?` · خصم ${n0(r.pct)}%`:''}</div>`;
+      if(r.inv) what+=`<div class="fin-sub" style="margin:0">معالجة قائمة <span dir="ltr">${esc(r.inv)}</span></div>`;
+      if(r.photo) acts.push(`<button type="button" class="btn ghost small" data-payimg="${r.id}">🧾 الوصل</button>`);
+      acts.push(`<button type="button" class="btn ghost small" data-payedit="${r.id}">✏️ تعديل</button>`,`<button type="button" class="btn ghost small" data-paydel="${r.id}">حذف</button>`); }
+    else if(r.k==='adj'){ sign=r.amount<0?'−':'+'; cls=r.amount<0?' minus':''; amt=Math.abs(r.amount);
+      what=`${esc(adjName(r.kind))} · قائمة <span dir="ltr">${esc(r.inv)}</span>`;
+      acts.push(`<button type="button" class="btn ghost small" data-adjdel="${r.id}">حذف</button>`); }
+    else if(r.k==='set'){ what='تصحيح الرصيد'; sign='='; }
+    else if(r.k==='open'){ what='رصيد افتتاحي'; sign='='; }
+    const note=(r.k!=='inv'&&r.note)?`<div class="fin-sub" style="margin:0">${esc(r.note)}</div>`:'';
+    return `<div class="mv"><div style="min-width:0"><div>${what}</div>${note}<div class="fin-sub" style="margin:0">${dmy(r.date)}${r.bal==null?'':` · الرصيد بعدها <span dir="ltr">${fmtAmt(r.bal)}</span>`}</div>${acts.length?`<div class="fin-acts">${acts.join('')}</div>`:''}</div>
+      <div class="mv-amt${cls}">${sign} ${fmtAmt(amt)}</div></div>`; }).join('')
+    : '<div class="empty-state">ماكو حركة بعد. الحساب يبدأ من أول قائمة تنضاف.</div>';
+  $('supBody').innerHTML = fix + `<h3 style="margin:6px 0 4px">الحركات</h3>` + mv;
 }
-$('faccList').addEventListener('click', async e => {
+$('supBody').addEventListener('click', async e => {
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.fixled){ S.ledFix=b.dataset.fixled; faccRender(); return; }
-  if(b.dataset.fixcancel){ S.ledFix=null; faccRender(); return; }
-  if(b.dataset.fixsave){ S.ledFix=null; fixSave(b); return; }
+  if(b.dataset.quick){
+    if(!confirm(`تسجيل "${b.dataset.kind}" بمبلغ ${b.dataset.amt} على قائمة ${b.dataset.no}؟`)) return;
+    b.disabled=true;
+    try{ const r=await call('resolveInvoice', S.token, b.dataset.quick, b.dataset.kind, ''); toast(`تم تسجيل ${b.dataset.kind} ${fmtAmt(Math.abs(r.amount))} ✓`); await refresh(); await finLoad(true); }
+    catch(err){ fail(err); b.disabled=false; } return; }
   if(b.dataset.adjdel){ if(!confirm('حذف هذي المعالجة؟ الفرق يرجع يطلع على القائمة.')) return;
     try{ await call('deleteAdjust', S.token, b.dataset.adjdel); toast('انحذفت ✓'); await refresh(); await finLoad(true); }catch(err){ fail(err); } return; }
-  if(b.dataset.led){ const s=b.dataset.led; S.finOpen.has(s)?S.finOpen.delete(s):S.finOpen.add(s); faccRender(); return; }
-  if(b.dataset.setbal){
-    const sup=b.dataset.setbal, x=S.fin.suppliers.find(y=>y.supplier===sup);
-    const v=prompt(`الرصيد الصحيح لـ "${sup}" هسه (دينار):`, x?String(x.balance):'');
-    if(v==null) return; const n=Number(toEn(v).replace(/[,\s٬]/g,''));
-    if(!isFinite(n) || toEn(v).trim()==='') return toast('اكتب رقم');
-    const note=prompt('سبب التعديل (اختياري):','')||'';
-    try{ await call('setBalance', S.token, sup, n, note); toast('تم تعديل الرصيد ✓'); await finLoad(true); }catch(err){ fail(err); }
-  }
+  if(b.dataset.payimg){ /* الوصل ينفتح فوق البرنامج، ويا زر ✕ */
+    $('lightImg').removeAttribute('src'); $('lightImg').hidden=true; $('lbMsg').textContent='جاري تحميل الوصل…'; $('lbMsg').hidden=false; $('lightbox').hidden=false;
+    try{ const d=await call('getPayPhoto', S.token, b.dataset.payimg); if(d && !$('lightbox').hidden){ $('lightImg').src=d; $('lightImg').hidden=false; $('lbMsg').hidden=true; } else if(!d){ $('lbMsg').textContent='ما لكيت صورة الوصل'; } }
+    catch(err){ closeLightbox(); fail(err); } return; }
+  if(b.dataset.payedit){ payOpen(b.dataset.payedit); return; }
+  if(b.dataset.paydel){ if(!confirm('حذف هذا التسديد؟ المبلغ يرجع على دين المذخر.')) return;
+    try{ await call('deletePayment', S.token, b.dataset.paydel); toast('انحذف ✓'); await finLoad(true); }catch(err){ fail(err); } }
 });
-$('faccSearch').addEventListener('input', faccRender);
-/* ---- التسديد ---- */
+$('supSet').onclick = async () => {
+  const sup=S.finSup, x=curSup();
+  const v=prompt(`الرصيد الصحيح لـ "${sup}" هسه (دينار):`, x?String(x.balance):'');
+  if(v==null) return; const n=Number(toEn(v).replace(/[,\s٬]/g,''));
+  if(!isFinite(n) || toEn(v).trim()==='') return toast('اكتب رقم');
+  const note=prompt('سبب التصحيح (اختياري):','')||'';
+  try{ await call('setBalance', S.token, sup, n, note); toast('تم تصحيح الرصيد ✓'); await finLoad(true); }catch(err){ fail(err); }
+};
+/* ---- التسديد: جديد أو تعديل (نفس الفورم) ---- */
+const payNum = id => { const v=toEn($(id).value).replace(/[,\s٬%]/g,'').trim(); return v===''||!isFinite(+v) ? null : +v; };
+const payAmt = () => payNum('payAmount')||0;
+function payFill(sel){ const opts=['<option value="">— اختر المذخر —</option>'].concat(S.suppliers.map(x=>`<option>${esc(x)}</option>`)).join(''); $('paySupplier').innerHTML=opts; $('paySupplier').value=sel||''; }
+function payOpen(editId){
+  const p=editId?payById(editId):null; if(editId&&!p) return toast('ما لكيت التسديد');
+  S.payEdit=editId||null; payClearPhoto(); payHint('','');
+  payFill(p?p.supplier:S.finSup);
+  $('paySupLbl').hidden=!p; $('payPhotoPart').hidden=!!p;
+  $('payTitle').textContent=p?'✏️ تعديل التسديد':'💵 تسديد جديد';
+  $('payGross').value=p&&p.gross&&Math.abs(p.gross-p.amount)>0.5?n0(p.gross):'';
+  $('payPct').value=p&&p.discountPct?n0(p.discountPct):'';
+  $('payAmount').value=p?n0(p.amount):''; S.payAuto=false;
+  $('payDate').value=p?p.date:ymdLocal(Date.now());
+  $('payNo').value=p?p.receiptNo:''; $('payNote').value=p?p.note:'';
+  $('paySave').textContent=p?'حفظ التعديل':'تأكيد التسديد';
+  $('payBox').hidden=false; payCheck();
+  $('payBox').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function payClose(){ S.payEdit=null; $('payBox').hidden=true; }
+$('supPay').onclick = () => $('payBox').hidden||S.payEdit ? payOpen() : payClose();
+$('payCancel').onclick = () => payClose();
 $('payDrop').onclick = () => $('payInput').click();
 $('payCam').onclick = e => { e.stopPropagation(); $('payInput').click(); };
 $('payGalBtn').onclick = e => { e.stopPropagation(); $('payGallery').click(); };
@@ -1792,7 +1864,6 @@ $('payInput').onchange = async e => {
   catch(err){ toast('تعذّر قراءة الصورة'); }
 };
 $('payGallery').onchange = $('payInput').onchange;
-const payAmt = () => Number(toEn($('payAmount').value).replace(/[,\s٬]/g,''));
 function payHint(cls,html){ const h=$('payHint'); h.className='note'+(cls?' '+cls:''); h.innerHTML=html; h.hidden=!html; }
 $('payRead').onclick = async () => {
   if(!S.payPhoto) return;
@@ -1800,62 +1871,72 @@ $('payRead').onclick = async () => {
   try{
     const r=await call('analyzeReceipt', S.token, S.payPhoto);
     if(!r.ok){ payHint('err','ما كدرت أقرا الوصل. اكتب المعلومات يدوياً.'); return; }
-    if(r.supplierMatch) $('paySupplier').value=r.supplierMatch;
-    if(r.amount) $('payAmount').value=Number(r.amount).toLocaleString('en-US');
+    let other='';
+    if(r.supplierMatch && r.supplierMatch!==$('paySupplier').value) other=r.supplierMatch;
+    else if(!r.supplierMatch && r.supplier) other=r.supplier;
+    const disc = r.gross && r.amount && r.gross-r.amount>0.5;
+    $('payGross').value = disc ? n0(r.gross) : '';
+    $('payPct').value = disc && r.discountPct ? n0(r.discountPct) : '';
+    if(r.amount) $('payAmount').value=n0(r.amount); S.payAuto=false;
     if(r.date) $('payDate').value=r.date;
     if(r.receiptNo) $('payNo').value=r.receiptNo;
-    payHint('', 'انقرت المعلومات — <b>راجعها ويا الوصل</b> قبل التأكيد.' + (!r.supplierMatch&&r.supplier?`<br>المذخر المكتوب بالوصل: <b>${esc(r.supplier)}</b> — اختره من القائمة.`:''));
+    payHint(other?'err':'', 'انقرت المعلومات. <b>راجعها ويا الوصل</b> قبل التأكيد.' + (other?`<br>⚠️ اسم المذخر بالوصل: <b>${esc(other)}</b>، تأكد إنه نفس هذا المذخر.`:''));
     payCheck();
   }catch(err){ payHint('err', esc(err.message||'صار خطأ')); }
   finally{ btn.textContent=t; btn.disabled=!S.payPhoto; }
 };
+/* الكلي والخصم: إذا المسدد فارغ ينحسب لحاله */
+['payGross','payPct'].forEach(id=>$(id).addEventListener('input',()=>{
+  const g=payNum('payGross'), p=payNum('payPct');
+  if(g>0 && p>0 && p<100 && (S.payAuto || !$('payAmount').value.trim())){ $('payAmount').value=n0(Math.round(g*(1-p/100))); S.payAuto=true; }
+  payCheck();
+}));
+$('payAmount').addEventListener('input',()=>{ S.payAuto=false; });
 function payDupOf(){
   const sup=$('paySupplier').value, a=payAmt(), d=$('payDate').value, no=invKey($('payNo').value);
-  return (S.fin&&S.fin.payments||[]).find(p=>p.supplier===sup && ((no && invKey(p.receiptNo)===no) || (p.amount===a && p.date===d)));
+  return (S.fin&&S.fin.payments||[]).find(p=>p.id!==S.payEdit && p.supplier===sup && ((no && invKey(p.receiptNo)===no) || (!S.payEdit && p.amount===a && p.date===d)));
+}
+/* يرجع رسالة منع (أو '') ويكتب سطر الحساب */
+function payCalc(){
+  const g=payNum('payGross'), p=payNum('payPct'), a=payAmt(), el=$('payCalc');
+  el.style.color=''; let block='';
+  if(!(a>0)){ el.textContent=''; return ''; }
+  if(g!=null && g>0){
+    if(g<a-0.5){ block='المبلغ الكلي أصغر من المسدد'; el.textContent='⛔ '+block; el.style.color='var(--danger)'; return block; }
+    if(p!=null && (p<0||p>=100)){ block='نسبة الخصم غير صحيحة'; el.textContent='⛔ '+block; el.style.color='var(--danger)'; return block; }
+    const want=p>0?g*(1-p/100):null;
+    if(want!=null && Math.abs(want-a)>Math.max(1, g*0.005)){ el.innerHTML=`⚠️ الكلي − الخصم = <b dir="ltr">${fmtAmt(Math.round(want))}</b>، يختلف عن المسدد. تأكد من الأرقام.`; el.style.color='var(--pending)'; }
+    else el.innerHTML=`ينزل من الدين <b dir="ltr">${fmtAmt(g)}</b>${g-a>0.5?` · الخصم <b dir="ltr">${fmtAmt(g-a)}</b>`:''}`;
+  } else el.innerHTML=`ينزل من الدين <b dir="ltr">${fmtAmt(a)}</b>`;
+  return '';
 }
 function payCheck(){
   const dup=$('paySupplier').value ? payDupOf() : null;
   $('payDup').hidden=!dup; $('payDup').innerHTML=dup?`⛔ هذا التسديد مسجل قبل: ${fmtAmt(dup.amount)} بتاريخ ${dmy(dup.date)} – ${esc(dup.createdBy||'')}`:'';
-  const miss=[!$('paySupplier').value&&'المذخر',!(payAmt()>0)&&'المبلغ',!$('payDate').value&&'التاريخ'].filter(Boolean);
+  const block=payCalc();
+  const miss=[!$('paySupplier').value&&'المذخر',!(payAmt()>0)&&'المبلغ المسدد',!$('payDate').value&&'التاريخ'].filter(Boolean);
   $('payNeed').textContent=miss.length?'ناقص: '+miss.join('، '):'';
-  if(!S.paySaving) $('paySave').disabled=!!(miss.length||dup);
+  if(!S.paySaving) $('paySave').disabled=!!(miss.length||dup||block);
 }
-['paySupplier','payAmount','payDate','payNo'].forEach(id=>{ $(id).addEventListener('input',payCheck); $(id).addEventListener('change',payCheck); });
+['paySupplier','payAmount','payDate','payNo','payGross','payPct'].forEach(id=>{ $(id).addEventListener('input',payCheck); $(id).addEventListener('change',payCheck); });
 $('payForm').addEventListener('submit', async e => {
   e.preventDefault(); if($('paySave').disabled) return;
-  const d={ supplier:$('paySupplier').value, amount:payAmt(), date:$('payDate').value, receiptNo:toEn($('payNo').value).trim(), note:$('payNote').value.trim(), photo:S.payPhoto };
-  if(!confirm(`تسديد ${fmtAmt(d.amount)} إلى ${d.supplier} بتاريخ ${dmy(d.date)}؟`)) return;
+  const g=payNum('payGross'), pc=payNum('payPct');
+  const d={ supplier:$('paySupplier').value, amount:payAmt(), gross:g>0?g:'', discountPct:pc>0?pc:'', date:$('payDate').value, receiptNo:toEn($('payNo').value).trim(), note:$('payNote').value.trim() };
+  const off=d.gross||d.amount, edit=S.payEdit;
+  if(!confirm(`${edit?'حفظ تعديل التسديد':'تسديد'} إلى ${d.supplier} بتاريخ ${dmy(d.date)}؟\nالمسدد ${fmtAmt(d.amount)}${d.gross?` · الكلي ${fmtAmt(d.gross)}`:''}\nينزل من الدين ${fmtAmt(off)}`)) return;
   S.paySaving=true; $('paySave').disabled=true; $('paySave').textContent='جاري الحفظ…';
   try{
-    const r=await call('addPayment', S.token, d);
-    if(r&&r.dup){ toast('هذا التسديد مسجل قبل'); }
-    else { payClearPhoto(); ['payAmount','payNo','payNote'].forEach(id=>$(id).value=''); payHint('',''); toast('تم تسجيل التسديد ✓ وتحدّث الحساب'); }
+    if(edit){ await call('updatePayment', S.token, edit, d); payClose(); toast('تم تعديل التسديد ✓ وتحدّث الحساب'); }
+    else {
+      d.photo=S.payPhoto;
+      const r=await call('addPayment', S.token, d);
+      if(r&&r.dup) toast('هذا التسديد مسجل قبل');
+      else { payClose(); toast('تم تسجيل التسديد ✓ وتحدّث الحساب'); }
+    }
     await finLoad(true);
   }catch(err){ fail(err); }
-  finally{ S.paySaving=false; $('paySave').textContent='تأكيد التسديد'; payCheck(); }
-});
-function payRender(){
-  const opts=['<option value="">— اختر المذخر —</option>'].concat(S.suppliers.map(x=>`<option>${esc(x)}</option>`)).join('');
-  const keep=$('paySupplier').value; if($('paySupplier').dataset.n!==String(S.suppliers.length)){ $('paySupplier').innerHTML=opts; $('paySupplier').value=keep; $('paySupplier').dataset.n=S.suppliers.length; }
-  const fk=$('payFilter').value; $('payFilter').innerHTML='<option value="">كل المذاخر</option>'+S.suppliers.map(x=>`<option>${esc(x)}</option>`).join(''); $('payFilter').value=fk;
-  if(!$('payDate').value) $('payDate').value=ymdLocal(Date.now());
-  payCheck();
-  if(!S.fin){ $('payList').innerHTML='<div class="empty-state">جاري التحميل…</div>'; return; }
-  const l=S.fin.payments.filter(p=>!fk||p.supplier===fk);
-  $('payList').innerHTML = l.length ? `<div class="items">${l.map(p=>`<div class="item">
-    <div class="meta"><div class="name"><span class="inv-amt">${fmtAmt(p.amount)}</span> · ${esc(p.supplier)}</div>
-    <div class="sub">${dmy(p.date)}${p.receiptNo?` · وصل <span dir="ltr">${esc(p.receiptNo)}</span>`:''}${p.note?` · ${esc(p.note)}`:''} · ${esc(p.createdBy||'')}</div></div>
-    <div class="fin-acts">${p.hasPhoto?`<button type="button" class="btn ghost small" data-payimg="${p.id}">🧾 الوصل</button>`:''}<button type="button" class="btn ghost small" data-paydel="${p.id}">حذف</button></div>
-  </div>`).join('')}</div>` : '<div class="empty-state">ماكو تسديدات بعد</div>';
-}
-$('payFilter').onchange = payRender;
-$('payList').addEventListener('click', async e => {
-  const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.payimg){ /* الوصل ينفتح فوق البرنامج، ويا زر ✕ */
-    $('lightImg').removeAttribute('src'); $('lightImg').hidden=true; $('lbMsg').textContent='جاري تحميل الوصل…'; $('lbMsg').hidden=false; $('lightbox').hidden=false;
-    try{ const d=await call('getPayPhoto', S.token, b.dataset.payimg); if(d && !$('lightbox').hidden){ $('lightImg').src=d; $('lightImg').hidden=false; $('lbMsg').hidden=true; } else if(!d){ $('lbMsg').textContent='ما لكيت صورة الوصل'; } }
-    catch(err){ closeLightbox(); fail(err); } }
-  if(b.dataset.paydel){ if(!confirm('حذف هذا التسديد؟ المبلغ يرجع على دين المذخر.')) return; try{ await call('deletePayment', S.token, b.dataset.paydel); toast('انحذف ✓'); await finLoad(true); }catch(err){ fail(err); } }
+  finally{ S.paySaving=false; $('paySave').textContent=S.payEdit?'حفظ التعديل':'تأكيد التسديد'; payCheck(); }
 });
 
 /* ---------- boot ---------- */
