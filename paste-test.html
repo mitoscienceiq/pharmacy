@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة اللصق</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;margin:16px;line-height:1.6;background:#f6f6f6;color:#222}
+h1{font-size:20px}
+#box{min-height:120px;border:2px dashed #888;border-radius:12px;background:#fff;padding:12px;font-size:16px}
+button{font-size:17px;padding:12px 16px;border-radius:10px;border:1px solid #999;background:#fff;width:100%;margin:12px 0}
+#out{white-space:pre-wrap;background:#fff;border-radius:12px;padding:12px;font-size:14px;direction:ltr;text-align:left;min-height:60px}
+.ok{color:#0a7a2f;font-weight:bold}.no{color:#b00020;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>تجربة لصق PDF أو صورة</h1>
+<p>1) انسخ ملف PDF (أو صورة) من الواتساب أو الملفات.<br>
+2) دوس دوسة طويلة داخل المربع واختار <b>لصق</b>.<br>
+3) بعدها جرّب الزر الثاني هم.<br>
+4) صوّر النتيجة اللي تطلع جوه وابعثها.</p>
+<div id="box" contenteditable="true">دوس هنا دوسة طويلة ← لصق</div>
+<button id="btn">جرّب قراءة الحافظة بالزر</button>
+<div id="out">النتيجة تطلع هنا</div>
+<script>
+const out=document.getElementById('out');
+function log(s){out.textContent+= '\n'+s;}
+function verdict(gotPdf,gotImg){
+  const d=document.createElement('div');
+  d.className=gotPdf?'ok':'no';
+  d.textContent=gotPdf?'✅ PDF وصل للموقع':'❌ PDF ما وصل';
+  out.appendChild(d);
+  if(gotImg){const e=document.createElement('div');e.className='ok';e.textContent='✅ صورة وصلت';out.appendChild(e);}
+}
+document.getElementById('box').addEventListener('paste',e=>{
+  e.preventDefault();
+  out.textContent='[paste event] '+navigator.userAgent;
+  const cd=e.clipboardData; let pdf=false,img=false;
+  if(!cd){log('no clipboardData');verdict(false,false);return;}
+  log('types: '+JSON.stringify([...cd.types]));
+  [...(cd.items||[])].forEach((it,i)=>log('item '+i+': kind='+it.kind+' type='+it.type));
+  [...(cd.files||[])].forEach((f,i)=>{log('file '+i+': '+f.name+' | '+f.type+' | '+f.size+' bytes');
+    if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))pdf=true; if(f.type.startsWith('image/'))img=true;});
+  if(!cd.files||!cd.files.length)log('files: 0');
+  verdict(pdf,img);
+});
+document.getElementById('btn').addEventListener('click',async()=>{
+  out.textContent='[clipboard.read] '+navigator.userAgent; let pdf=false,img=false;
+  try{
+    if(!navigator.clipboard||!navigator.clipboard.read){log('clipboard.read غير مدعوم');verdict(false,false);return;}
+    const items=await navigator.clipboard.read();
+    for(const it of items){
+      log('item types: '+JSON.stringify(it.types));
+      for(const t of it.types){
+        try{const b=await it.getType(t);log('  '+t+': '+b.size+' bytes');
+          if(t==='application/pdf')pdf=true; if(t.startsWith('image/'))img=true;}
+        catch(err){log('  '+t+': error '+err.name);}
+      }
+    }
+  }catch(err){log('error: '+err.name+' - '+err.message);}
+  verdict(pdf,img);
+});
+</script>
+</body>
+</html>
