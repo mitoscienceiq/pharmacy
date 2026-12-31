@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-31.2">
+<meta name="app-build" content="2026-12-31.3">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -221,7 +221,10 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
 
 /* ---- تهنئة 2027 ---- */
 .ny{position:relative;overflow:hidden;background:#04342C;border-radius:12px;height:100px;margin:0 0 12px}
-.ny-svg{position:absolute;left:0;top:0}
+.ny-svg{position:absolute;left:0;top:0;transform-origin:0 100%}
+.ny.narrow .ny-svg{transform:scale(.74)}
+.ny.narrow .ny-tail{left:176px;top:88.8px;height:2.6px}
+.ny.narrow .ny-t2{font-size:.7rem}.ny.narrow .ny-t1{font-size:.8rem}.ny.narrow .ny-txt{right:12px}
 .ny-mj{font-family:'Mr Dafoe',cursive;stroke-dasharray:700;stroke-dashoffset:700;fill-opacity:0;animation:nyWrite 3.4s ease-in-out .9s forwards}
 .ny-ecg{stroke-dasharray:1000;stroke-dashoffset:1000;animation:nyEcg 1.5s ease-out 3.6s forwards}
 .ny-tail{position:absolute;left:238px;right:0;top:86.3px;height:3.4px;background:#EF9F27;box-shadow:1.4px 1.8px 0 #633806;border-radius:2px;transform:scaleX(0);transform-origin:left;animation:nyRun .8s ease-out 5s forwards}
@@ -285,9 +288,9 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
           <animate attributeName="x2" values="0;0;180" keyTimes="0;.62;1" dur="4.6s" fill="freeze"/>
         </linearGradient>
       </defs>
-      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="#633806" stroke="#633806" stroke-width="1" transform="translate(1.6 2)">MJK</text>
-      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="url(#nyG)" stroke="#FAC775" stroke-width="1">MJK</text>
-      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="url(#nySh)" stroke="none">MJK</text>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="46" textLength="92" lengthAdjust="spacingAndGlyphs" fill="#633806" stroke="#633806" stroke-width="1" transform="translate(1.6 2)">MJK</text>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="46" textLength="92" lengthAdjust="spacingAndGlyphs" fill="url(#nyG)" stroke="#FAC775" stroke-width="1">MJK</text>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="46" textLength="92" lengthAdjust="spacingAndGlyphs" fill="url(#nySh)" stroke="none">MJK</text>
       <path class="ny-ecg" pathLength="1000" d="M131 70 C138 74 142 88 152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88" fill="none" stroke="#633806" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.4 1.8)"/>
       <path class="ny-ecg" pathLength="1000" d="M131 70 C138 74 142 88 152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88" fill="none" stroke="#EF9F27" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
       <circle class="ny-dot" r="3" fill="#FFF3C4"><animateMotion dur="1.8s" begin="5s" repeatCount="indefinite" path="M152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88"/></circle>
@@ -2012,8 +2015,10 @@ $('payForm').addEventListener('submit', async e => {
   const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Mr+Dafoe&display=swap'; document.head.appendChild(l);
   const svg=b.querySelector('svg'), app=$('appView');
   const restart=()=>{ try{ svg.setCurrentTime(0); }catch(e){} };
-  const show=()=>{ if(!b.hidden) return; b.hidden=false;
-    if(app.hidden){ const mo=new MutationObserver(()=>{ if(!app.hidden){ mo.disconnect(); restart(); } }); mo.observe(app,{attributes:true,attributeFilter:['hidden']}); } else restart(); };
+  const fit=()=>{ b.classList.toggle('narrow', b.clientWidth>0 && b.clientWidth<380); };
+  window.addEventListener('resize', fit);
+  const show=()=>{ if(!b.hidden) return; b.hidden=false; requestAnimationFrame(fit);
+    if(app.hidden){ const mo=new MutationObserver(()=>{ if(!app.hidden){ mo.disconnect(); fit(); restart(); } }); mo.observe(app,{attributes:true,attributeFilter:['hidden']}); } else restart(); };
   (document.fonts&&document.fonts.load ? document.fonts.load('50px "Mr Dafoe"').catch(()=>{}) : Promise.resolve()).then(()=>setTimeout(show,0));
   setTimeout(show,1500);
   $('nyX').onclick=()=>{ b.hidden=true; try{ localStorage.setItem('ny2027-x','1'); }catch(e){} };
