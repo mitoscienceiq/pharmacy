@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-31.3">
+<meta name="app-build" content="2026-12-31.4">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -451,7 +451,7 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
         <label>المبلغ الكلي <input type="text" id="invAmount" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="0"></label>
         <label style="flex:0 1 110px">العملة <select id="invCur"><option value="IQD">دينار</option><option value="USD">دولار</option></select></label>
       </div>
-      <div class="row" id="invDebtRow" hidden>
+      <div class="row" id="invDebtRow">
         <label>الدين الكلي <span class="hint">(بعد القائمة)</span> <input type="text" id="invBalT" dir="ltr" inputmode="decimal" autocomplete="off"></label>
       </div>
       <input type="hidden" id="invTime">
@@ -671,7 +671,7 @@ function applyData(d){
   S.items=mergeArch(d.returns||[], 'returns'); S.rx=mergeArch(d.rx||[], 'rx'); S.inv=mergeArch(d.inv||[], 'inv');
   $('who').textContent = S.me.displayName + (S.me.role==='admin'?' · مدير':'');
   const isAdmin = S.me.role==='admin';
-  $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; $('finTab').hidden = !isAdmin; $('invDebtRow').hidden = !isAdmin;
+  $('adminSupp').hidden = !isAdmin; $('adminUsers').hidden = !isAdmin; $('finTab').hidden = !isAdmin; $('invDebtRow').hidden = false;   /* الدين الكلي يبين للكل حتى يراجعوه ويا القائمة الورقية */
   if(!isAdmin && FIN_SUBS.includes(S.view)) setView('add', true);
   renderSuppliers(); invSuppliers(); render(); rxRender(); invRender(); stmtRender(); invDupCheck();
 }
