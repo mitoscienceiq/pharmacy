@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-31.1">
+<meta name="app-build" content="2026-12-31.2">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -218,6 +218,36 @@ label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}
 label.chk input{margin-top:5px;accent-color:var(--accent)}
 .bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);width:0}
+
+/* ---- تهنئة 2027 ---- */
+.ny{position:relative;overflow:hidden;background:#04342C;border-radius:12px;height:100px;margin:0 0 12px}
+.ny-svg{position:absolute;left:0;top:0}
+.ny-mj{font-family:'Mr Dafoe',cursive;stroke-dasharray:700;stroke-dashoffset:700;fill-opacity:0;animation:nyWrite 3.4s ease-in-out .9s forwards}
+.ny-ecg{stroke-dasharray:1000;stroke-dashoffset:1000;animation:nyEcg 1.5s ease-out 3.6s forwards}
+.ny-tail{position:absolute;left:238px;right:0;top:86.3px;height:3.4px;background:#EF9F27;box-shadow:1.4px 1.8px 0 #633806;border-radius:2px;transform:scaleX(0);transform-origin:left;animation:nyRun .8s ease-out 5s forwards}
+.ny-dot{opacity:0;animation:nyFade .4s 5.6s forwards}
+.ny-cap{position:absolute;top:-12px;width:12px;height:5px;border-radius:3px;background:linear-gradient(90deg,#F0997B 50%,#E1F5EE 50%);opacity:.5;animation:nyDrop 4.2s linear 3}
+.ny-txt{position:absolute;right:16px;top:8px;text-align:right}
+.ny-yrbox{position:relative;height:28px;width:70px;margin-right:auto}
+.ny-capw{position:absolute;left:13px;top:7px;width:44px;height:14px;animation:nyCapIn .45s ease-out both}
+.ny-hL,.ny-hR{position:absolute;top:0;width:22px;height:14px}
+.ny-hL{left:0;background:#F0997B;border-radius:7px 0 0 7px;animation:nyHL 1.4s ease-in-out .5s forwards}
+.ny-hR{left:22px;background:#E1F5EE;border-radius:0 7px 7px 0;animation:nyHR 1.4s ease-in-out .5s forwards}
+.ny-yr{position:absolute;left:0;right:0;top:0;text-align:center;font-size:21px;font-weight:800;color:#FAC775;direction:ltr;line-height:28px;opacity:0;transform:scale(.2);animation:nyYr .9s ease-out .6s forwards}
+.ny-t1,.ny-t2{opacity:0;animation:nyTxt .8s ease-out 1.5s forwards}
+.ny-t1{font-size:.85rem;color:#E1F5EE}.ny-t2{font-size:.78rem;color:#9FE1CB}
+.ny-x{position:absolute;left:6px;top:4px;background:none;border:0;color:#9FE1CB;font-size:.9rem;padding:4px;cursor:pointer;line-height:1}
+@keyframes nyWrite{0%{stroke-dashoffset:700;fill-opacity:0}75%{stroke-dashoffset:0;fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1}}
+@keyframes nyEcg{to{stroke-dashoffset:0}}
+@keyframes nyRun{to{transform:scaleX(1)}}
+@keyframes nyFade{to{opacity:1}}
+@keyframes nyDrop{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(125px) rotate(200deg)}}
+@keyframes nyCapIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes nyHL{0%{transform:translateX(0);opacity:1}55%{transform:translateX(-30px);opacity:1}100%{transform:translateX(-30px);opacity:0}}
+@keyframes nyHR{0%{transform:translateX(0);opacity:1}55%{transform:translateX(30px);opacity:1}100%{transform:translateX(30px);opacity:0}}
+@keyframes nyYr{0%{opacity:0;transform:scale(.2)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes nyTxt{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ny *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.ny-cap{display:none}}
 </style>
 </head>
 <body>
@@ -242,6 +272,36 @@ label.chk input{margin-top:5px;accent-color:var(--accent)}
     <div class="who" id="who"></div>
     <div class="sync-row"><span class="sync-info" id="syncInfo"></span><button type="button" class="sync-btn" id="syncBtn" title="تحديث" aria-label="تحديث"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
   </header>
+  <!-- تهنئة 2027: تطلع 31/12/2026 و 1/1/2027 بتوقيت بغداد بس -->
+  <div id="nyBanner" class="ny" dir="ltr" hidden>
+    <span class="ny-cap" style="left:6%"></span><span class="ny-cap" style="left:22%;animation-delay:1.2s"></span><span class="ny-cap" style="left:39%;animation-delay:2.5s"></span><span class="ny-cap" style="left:56%;animation-delay:.7s"></span><span class="ny-cap" style="left:73%;animation-delay:3.1s"></span><span class="ny-cap" style="left:89%;animation-delay:1.8s"></span>
+    <span class="ny-tail"></span>
+    <svg viewBox="0 0 240 100" width="240" height="100" class="ny-svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="nyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".45" stop-color="#FAC775"/><stop offset=".6" stop-color="#EF9F27"/><stop offset="1" stop-color="#BA7517"/></linearGradient>
+        <linearGradient id="nySh" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          <animate attributeName="x1" values="-40;-40;140" keyTimes="0;.62;1" dur="4.6s" fill="freeze"/>
+          <animate attributeName="x2" values="0;0;180" keyTimes="0;.62;1" dur="4.6s" fill="freeze"/>
+        </linearGradient>
+      </defs>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="#633806" stroke="#633806" stroke-width="1" transform="translate(1.6 2)">MJK</text>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="url(#nyG)" stroke="#FAC775" stroke-width="1">MJK</text>
+      <text class="ny-mj" x="130" y="70" text-anchor="end" font-size="50" fill="url(#nySh)" stroke="none">MJK</text>
+      <path class="ny-ecg" pathLength="1000" d="M131 70 C138 74 142 88 152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88" fill="none" stroke="#633806" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.4 1.8)"/>
+      <path class="ny-ecg" pathLength="1000" d="M131 70 C138 74 142 88 152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88" fill="none" stroke="#EF9F27" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="ny-dot" r="3" fill="#FFF3C4"><animateMotion dur="1.8s" begin="5s" repeatCount="indefinite" path="M152 88 L176 88 L182 88 L187 74 L194 98 L200 80 L205 88 L241 88"/></circle>
+    </svg>
+    <div class="ny-txt" dir="rtl">
+      <div class="ny-yrbox">
+        <div class="ny-capw"><span class="ny-hL"></span><span class="ny-hR"></span></div>
+        <span class="ny-yr">2027</span>
+      </div>
+      <div class="ny-t1">كل عام وأنتم بخير</div>
+      <div class="ny-t2">سنة صحة وتوفيق لكل فريق الصيدلية</div>
+    </div>
+    <button type="button" class="ny-x" id="nyX" aria-label="إخفاء">✕</button>
+  </div>
   <nav class="tabs">
     <button data-view="inv">القوائم</button>
     <button data-view="ret" class="on">المردود <span class="count" id="pendingCount">0</span></button>
@@ -1942,6 +2002,22 @@ $('payForm').addEventListener('submit', async e => {
   finally{ S.paySaving=false; $('paySave').textContent=S.payEdit?'حفظ التعديل':'تأكيد التسديد'; payCheck(); }
 });
 
+
+/* ---------- تهنئة 2027 (31/12/2026 و 1/1/2027 بتوقيت بغداد) ---------- */
+(function(){
+  let day=''; try{ day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad'}).format(new Date()); }catch(e){ return; }
+  if(day!=='2026-12-31' && day!=='2027-01-01') return;
+  try{ if(localStorage.getItem('ny2027-x')) return; }catch(e){}
+  const b=$('nyBanner'); if(!b) return;
+  const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Mr+Dafoe&display=swap'; document.head.appendChild(l);
+  const svg=b.querySelector('svg'), app=$('appView');
+  const restart=()=>{ try{ svg.setCurrentTime(0); }catch(e){} };
+  const show=()=>{ if(!b.hidden) return; b.hidden=false;
+    if(app.hidden){ const mo=new MutationObserver(()=>{ if(!app.hidden){ mo.disconnect(); restart(); } }); mo.observe(app,{attributes:true,attributeFilter:['hidden']}); } else restart(); };
+  (document.fonts&&document.fonts.load ? document.fonts.load('50px "Mr Dafoe"').catch(()=>{}) : Promise.resolve()).then(()=>setTimeout(show,0));
+  setTimeout(show,1500);
+  $('nyX').onclick=()=>{ b.hidden=true; try{ localStorage.setItem('ny2027-x','1'); }catch(e){} };
+})();
 /* ---------- boot ---------- */
 /* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
 try{ Object.keys(localStorage).filter(k=>k.startsWith('rt-cat-')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
