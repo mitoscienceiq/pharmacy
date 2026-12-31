@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2026-12-29.1">
+<meta name="app-build" content="2026-12-31.1">
 <title>نظام إدارة الصيدلية</title>
 <meta name="theme-color" content="#0f6b55">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1780,14 +1780,17 @@ function supRender(){
   const need=x.rows.filter(r=>r.k==='inv'&&(r.c==='dec'||r.c==='inc'));
   const fix = need.length ? `<div class="fix-box"><b style="color:var(--pending)">يحتاج معالجة (${need.length})</b>${need.map(r=>{
       const d=fmtAmt(Math.abs(r.diff)), dec=r.c==='dec';
-      const kinds=dec?['مردود','خصم','تسديد','تجاهل']:['تجاهل'];
+      const kinds=r.unposted?[]:dec?['مردود','خصم','تسديد','تجاهل']:['تجاهل'];
+      if(r.unposted) return `<div class="fix-row"><div>⚠️ قائمة <span dir="ltr">${esc(r.no)}</span> (${dmy(r.date)}): المذخر <b>بعده ما نزّل التسديد</b> (وصل <span dir="ltr">${esc(r.unposted.join(' + '))}</span>)، ثاني قائمة بعده ناقصة بنفس المبلغ <b dir="ltr">${d}</b>. راجع المذخر، أو تأكد من التسديد.</div></div>`;
       return `<div class="fix-row"><div>${CHK_SYM[r.c]} قائمة <span dir="ltr">${esc(r.no)}</span> (${dmy(r.date)}): ${dec
         ?`دين المذخر <b>أقل</b> من حسابنا بـ <b dir="ltr">${d}</b>. مردود، خصم، لو تسديد؟`
         :`دين المذخر <b>أكثر</b> من حسابنا بـ <b dir="ltr">${d}</b>. يمكن اكو قائمة قبلها ما تدخلت: دخّلها وتنحل لحالها.`}</div>
         <div class="fin-acts">${kinds.map(k=>`<button type="button" class="btn ghost small" data-quick="${r.id}" data-kind="${k}" data-amt="${d}" data-no="${esc(r.no)}">${k}</button>`).join('')}</div></div>`; }).join('')}</div>` : '';
   const mv = x.rows.length ? [...x.rows].reverse().map(r=>{
     let what='', sign='', cls='', amt=r.amount; const acts=[];
-    if(r.k==='inv'){ what=`قائمة <span dir="ltr">${esc(r.no)}</span>${r.c?chkSpan(r.c):''}`; sign='+'; }
+    if(r.k==='inv'){ what=`قائمة <span dir="ltr">${esc(r.no)}</span>${r.c?chkSpan(r.c):''}`; sign='+';
+      if(r.lag) what+=`<div class="fin-sub" style="margin:0">التسديد (وصل <span dir="ltr">${esc(r.lag.join(' + '))}</span>) ما كان نازل بالمذخر وقت طباعتها</div>`;
+      else if(r.k==='inv'&&r.printed==null) what+=`<div class="fin-sub" style="margin:0">ما بيها دين كلي</div>`; }
     else if(r.k==='pay'){ sign='−'; cls=' minus';
       what='تسديد'+(r.no?` · وصل <span dir="ltr">${esc(r.no)}</span>`:'');
       if(r.paid && Math.abs(r.paid-r.amount)>0.5) what+=`<div class="fin-sub" style="margin:0">المسدد <b dir="ltr">${fmtAmt(r.paid)}</b>${r.pct?` · خصم ${n0(r.pct)}%`:''}</div>`;
