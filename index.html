@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="2027-01-02.4">
+<meta name="app-build" content="2027-01-02.5">
 <title>صيدلية زهرة السلام</title>
 <meta name="theme-color" content="#1B4F4C">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,6 +19,23 @@
 @font-face{font-family:'Tajawal';font-weight:500;font-style:normal;font-display:swap;src:url('https://mitoscienceiq.github.io/pharmacy/vendor/fonts/tajawal/Tajawal-Medium.ttf') format('truetype')}
 @font-face{font-family:'Tajawal';font-weight:700;font-style:normal;font-display:swap;src:url('https://mitoscienceiq.github.io/pharmacy/vendor/fonts/tajawal/Tajawal-Bold.ttf') format('truetype')}
 @font-face{font-family:'Tajawal';font-weight:800;font-style:normal;font-display:swap;src:url('https://mitoscienceiq.github.io/pharmacy/vendor/fonts/tajawal/Tajawal-ExtraBold.ttf') format('truetype')}
+
+/* بحث بالرأس + أسماء المذاخر السريعة */
+.hsearch{display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:5px;margin-top:10px}
+.hsearch svg{width:18px;height:18px;flex:none;margin-right:6px;fill:none;stroke:#0F6E56;stroke-width:2.2;stroke-linecap:round}
+.hsearch input{flex:1;border:0!important;background:none!important;box-shadow:none!important;padding:6px 2px;min-width:0;color:#0B2B2A;font:inherit}
+.hsearch input:focus{outline:none;box-shadow:none}
+.hsearch button{background:#0F6E56;color:#fff;border:0;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.hchips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.hchips::-webkit-scrollbar{display:none}
+.hchips button{flex:none;font:inherit;font-size:.78rem;color:#E1F5EE;border:1px solid rgba(225,245,238,.35);background:rgba(255,255,255,.04);border-radius:999px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+.hchips button.on{background:#fff;color:#0F6E56;border-color:#fff;font-weight:700}
+label.src-q.hq{display:none}
+/* بطاقات التصوير الملونة */
+.src-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:360px;margin:8px auto 4px}
+.src-btns button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:right;background:var(--surface)!important;color:var(--fg)!important;border:1px solid var(--line)!important;border-radius:16px;padding:12px;font-weight:700;font-size:.9rem;box-shadow:0 1px 4px rgb(0 0 0 / .04)}
+.src-btns .t-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:#0F6E56}
+.src-btns button:nth-child(2) .t-ic{background:#185FA5}
+.src-btns .t-sub{font-weight:400;font-size:.72rem;color:var(--muted);margin-top:-4px}
 </style>
 <style>
 :root{
@@ -338,6 +355,8 @@ input[type=text],input[type=password],input[type=number],input[type=date],select
       <div class="hc-t"><span class="hi" id="who"></span><div class="ht" id="heroT">القوائم</div><div class="hs" id="syncInfo"></div></div>
       <span class="hic" id="heroIc" aria-hidden="true"></span>
     </div>
+    <form class="hsearch" id="hSearch" hidden autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="hQ" placeholder="بحث"><button type="submit">بحث</button></form>
+    <div class="hchips" id="hChips" hidden></div>
     <div id="heroSlot"></div>
   </div>
   <nav class="tabs">
@@ -420,7 +439,7 @@ input[type=text],input[type=password],input[type=number],input[type=date],select
       </div>
     </details>
     <div class="panel" style="margin-bottom:14px">
-      <label>🔎 بحث عن ايتم بالاسم <input type="search" id="rSearch" dir="auto" autocomplete="off" placeholder="مثلاً أوگمنتين أو Augmentin"></label>
+      <label class="src-q">🔎 بحث عن ايتم بالاسم <input type="search" id="rSearch" dir="auto" autocomplete="off" placeholder="مثلاً أوگمنتين أو Augmentin"></label>
       <div class="row">
         <label>المذخر <select id="rSupplier"></select></label>
         <label>الحالة
@@ -530,7 +549,7 @@ input[type=text],input[type=password],input[type=number],input[type=date],select
     </details>
 
     <div class="panel" style="margin:18px 0 14px">
-      <label>🔎 بحث برقم القائمة <input type="search" id="iSearch" dir="ltr" autocomplete="off" placeholder="مثلاً 1575 أو SAL-01-89"></label>
+      <label class="src-q">🔎 بحث برقم القائمة <input type="search" id="iSearch" dir="ltr" autocomplete="off" placeholder="مثلاً 1575 أو SAL-01-89"></label>
       <div class="row">
         <label>المذخر <select id="iSupplier"></select></label>
         <label>المطابقة <select id="iStatus"><option value="open">غير مطابقة</option><option value="matched">مطابقة</option><option value="">الكل</option></select></label>
@@ -554,7 +573,7 @@ input[type=text],input[type=password],input[type=number],input[type=date],select
   <section id="view-facc" hidden>
     <div id="faccMain">
       <div class="fin-total" id="faccTotal" hidden></div>
-      <label>🔎 بحث عن مذخر <input type="search" id="faccSearch" autocomplete="off" placeholder="اسم المذخر"></label>
+      <label class="src-q">🔎 بحث عن مذخر <input type="search" id="faccSearch" autocomplete="off" placeholder="اسم المذخر"></label>
       <div id="faccList"><div class="empty-state">جاري التحميل…</div></div>
     </div>
     <div id="faccSup" hidden>
@@ -790,7 +809,7 @@ function setView(v, noSync){
   $('retTabs').hidden=!isRet; document.querySelectorAll('nav.subtabs button').forEach(b=>b.classList.toggle('on', b.dataset.sub===v));
   ['add','pending','report','rx','inv','settings','facc'].forEach(x => $('view-'+x).hidden = x!==v);
   store.set('rt-view', v);
-  heroSet(isRet?'ret':isFin?'fin':v);
+  heroSet(isRet?'ret':isFin?'fin':v); heroSearch(v);
   render(); rxRender(); invRender();
   if(isFin){ finRender(); finLoad(); }
   if(v==='settings' && S.me && S.me.role==='admin') loadUsers();
@@ -1865,9 +1884,9 @@ function faccRender(){
 $('faccSearch').addEventListener('input', faccRender);
 $('faccList').addEventListener('click', e => {
   const b=e.target.closest('[data-sup]'); if(!b) return;
-  S.finSup=b.dataset.sup; payClose(); faccRender(); window.scrollTo(0,0);
+  S.finSup=b.dataset.sup; payClose(); faccRender(); heroSearch('facc'); window.scrollTo(0,0);
 });
-$('supBack').onclick = () => { S.finSup=null; payClose(); faccRender(); };
+$('supBack').onclick = () => { S.finSup=null; payClose(); faccRender(); heroSearch('facc'); };
 const curSup = () => S.fin && S.fin.suppliers.find(y=>y.supplier===S.finSup);
 const payById = id => (S.fin&&S.fin.payments||[]).find(p=>p.id===id);
 const adjName = k => k==='تجاهل' ? 'تجاهل فرق' : (k||'معالجة');
@@ -2054,6 +2073,32 @@ function heroSet(k){
 }
 $('heroSlot').appendChild($('retTabs'));
 $('topLogout').onclick=()=>{ if(confirm('تسجيل الخروج من البرنامج؟')) $('logoutBtn').click(); };
+
+/* ---------- البحث بالرأس: يوصل لبحث التبويب الحالي ---------- */
+const HQ={inv:{q:'iSearch',sup:'iSupplier',ph:'رقم القائمة',dir:'ltr'},report:{q:'rSearch',sup:'rSupplier',ph:'اسم الايتم',dir:'auto'},facc:{q:'faccSearch',sup:null,ph:'اسم المذخر',dir:'auto'}};
+function heroSearch(v){
+  const c=HQ[v]; $('hSearch').hidden=!c; $('hChips').hidden=!c;
+  document.querySelectorAll('label.src-q').forEach(l=>l.classList.toggle('hq', !!c));
+  if(!c) return;
+  if(v==='facc' && S.finSup){ $('hSearch').hidden=true; $('hChips').hidden=true; return; }
+  $('hQ').placeholder=c.ph; $('hQ').dir=c.dir; $('hQ').value=$(c.q).value;
+  const cur=c.sup?$(c.sup).value:$(c.q).value;
+  $('hChips').innerHTML=S.suppliers.map(n=>`<button type="button" data-n="${esc(n)}" class="${cur===n?'on':''}">${esc(n.replace(/^مذخر\s+/,''))}</button>`).join('');
+}
+$('hQ').addEventListener('input', ()=>{ const c=HQ[S.view]; if(!c) return; $(c.q).value=$('hQ').value; $(c.q).dispatchEvent(new Event('input')); });
+$('hSearch').addEventListener('submit', e=>{ e.preventDefault(); const c=HQ[S.view]; if(!c) return; $(c.q).value=$('hQ').value; $(c.q).dispatchEvent(new Event('input')); $('hQ').blur();
+  const tgt={inv:'invList',report:'reportBody',facc:'faccList'}[S.view]; const el=tgt&&$(tgt); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); });
+$('hChips').addEventListener('click', e=>{ const b=e.target.closest('button[data-n]'); if(!b) return; const c=HQ[S.view]; if(!c) return;
+  const on=!b.classList.contains('on'), n=b.dataset.n;
+  if(c.sup){ $(c.sup).value=on?n:''; $(c.sup).dispatchEvent(new Event('change')); }
+  else { $(c.q).value=on?n:''; $('hQ').value=$(c.q).value; $(c.q).dispatchEvent(new Event('input')); }
+  heroSearch(S.view); });
+/* أزرار التصوير تصير بطاقات بأيقونة */
+document.querySelectorAll('.src-btns button').forEach(b=>{
+  const t=b.textContent.trim(), m=t.match(/^(\S+)\s+(.*)$/); if(!m) return;
+  const sub=/كاميرا|تصوير/.test(m[2])?'كاميرا':/PDF/.test(m[2])?'صور أو ملف':'صورة أو ملف';
+  b.innerHTML=`<span class="t-ic">${m[1]}</span><span>${esc(m[2])}</span><span class="t-sub">${sub}</span>`;
+});
 /* ---------- boot ---------- */
 /* صفحة الأسعار انشالت: نمسح نسخة قائمة الأدوية القديمة من ذاكرة الموبايل */
 try{ Object.keys(localStorage).filter(k=>k.startsWith('rt-cat-')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
